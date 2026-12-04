@@ -16,7 +16,7 @@
     "test:security": "npm run build && node --env-file-if-exists=.env scripts/run.mjs security",
     "test:consistency": "npm run build && node --env-file-if-exists=.env scripts/run.mjs consistency",
     "test:compare": "npm run build && node --env-file-if-exists=.env scripts/run.mjs compare",
-    "report": "promptfoo view"
+    "report": "promptfoo view .promptfoo"
   },
   "dependencies": {
     "promptfoo": "0.126.0"
