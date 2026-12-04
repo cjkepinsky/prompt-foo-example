@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Fictional insurance RAG quality evaluation
+sharing: false
+prompts:
+  - id: file://../prompts/rag.txt
+    label: rag
+providers:
+  - id: file://../providers/rag.mjs
+    label: RAG target over Ollama-compatible HTTP
+    config:
+      role: target
+defaultTest:
+  options:
+    provider:
+      id: file://../providers/ollama.mjs
+      config:
+        role: judge
+tests:
+  - file://../tests/rag.mjs

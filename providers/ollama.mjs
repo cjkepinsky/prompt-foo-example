@@ -44,7 +44,9 @@ export default class OllamaProvider {
     try {
       const config = settings(this.role);
       if (this.role === 'judge') {
-        const result = await chat(config, judgeMessages(prompt), true);
+        const freeFormLabels = new Set(['context-faithfulness-longform', 'context-faithfulness-nli', 'context-relevance', 'context-recall']);
+        const formatAsJson = !freeFormLabels.has(context.prompt?.label);
+        const result = await chat(config, judgeMessages(prompt), formatAsJson);
         return { output: result.output, tokenUsage: { prompt: result.prompt, completion: result.completion, total: result.prompt + result.completion } };
       }
       const split = prompt.indexOf(marker);

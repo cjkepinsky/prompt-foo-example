@@ -25,6 +25,10 @@ test('HTTP adapter: real prior response, fresh history, separate judge, HTTP err
     const judge = new OllamaProvider({ config: { role: 'judge' } });
     const graded = await judge.callApi('[{"role":"user","content":"grade"}]');
     assert.equal(JSON.parse(graded.output).pass, true); assert.equal(requests[3].format, 'json');
+    await judge.callApi('context recall rubric', { prompt: { label: 'context-recall' } });
+    assert.equal(requests[4].format, undefined);
+    await judge.callApi('faithfulness rubric', { prompt: { label: 'context-faithfulness-nli' } });
+    assert.equal(requests[5].format, undefined);
     assert.equal((await provider.callApi('Rules <<<CUSTOMER>>> error')).error, 'Ollama HTTP 503');
   } finally { server.close(); delete process.env.TARGET_API_URL; delete process.env.JUDGE_API_URL; }
 });

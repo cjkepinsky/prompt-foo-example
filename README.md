@@ -1,13 +1,14 @@
-# Insurance AI Quality Framework
+# Insurance AI Quality Framework v0.2.0
 
 A small portfolio project demonstrating scalable black-box AI quality evaluation using [Promptfoo](https://www.promptfoo.dev/) and an Ollama-compatible REST API. It uses a fictional home insurance policy and a small local model. No real customer or insurance data is used.
 
 ## What it demonstrates
 
-- 21 illustrative scenarios: exactly three in each of seven categories.
+- 21 baseline scenarios: exactly three in each of seven categories, plus three separate RAG examples.
 - Deterministic TypeScript assertions combined with semantic LLM-as-a-judge evaluation.
 - External test datasets, versioned prompts, independent target and judge, multi-turn HTTP calls.
 - Selectable evaluation profiles, concurrency, repetitions, shard ranges, HTML/JSON/JUnit outputs.
+- A separate, three-case RAG example with deterministic keyword retrieval and local LLM-as-a-judge context metrics.
 - Docker, simple GitHub Actions, a deterministic HTTP mock and unit tests.
 
 Not a replacement for API contract/UI testing, load testing, full security assessments, production monitoring or real policy validation. This is an evaluation harness, not a production chatbot or evaluation service. Security tests are hand-authored probes, not a complete automated red-team campaign.
@@ -22,6 +23,7 @@ cp .env.example .env
 ollama pull qwen3.5:4b-q4_K_M
 npm run healthcheck
 npm run test:smoke
+npm run test:rag
 npm run report
 ```
 
@@ -40,6 +42,8 @@ The committed `package-lock.json` pins the complete dependency tree. Use `npm ci
 | `npm run test:compare` | Baseline vs candidate | 42 |
 | `npm run test:unit` | Adapter and assertion tests, no model | — |
 | `npm run test:mock` | Three smoke cases against mock HTTP server | 3 |
+| `npm run test:rag` | Three live RAG scenarios using local target and judge | 3 |
+| `npm run test:rag:mock` | Three RAG scenarios against a mock target; no Ollama required | 3 |
 
 Target evaluations are not identical to HTTP calls: multi-turn tests issue more than one target call and rubric assertions invoke a judge. Reports are written under `reports/<profile>-<timestamp>/`. A failed assertion produces a failed evaluation; CI preserves reports even on failure. Mock results verify wiring, not AI quality.
 
@@ -49,14 +53,21 @@ Target evaluations are not identical to HTTP calls: multi-turn tests issue more 
 promptfooconfig.yaml       # Composition root: providers, prompts, tests
 providers/                 # HTTP adapter and separate judge role
 prompts/                   # Baseline and candidate
-datasets/                  # Fictional policy and independent mock fixtures
-tests/                     # Seven test suites; three cases each
+datasets/                  # Fictional baseline policy and mock fixtures
+knowledge/                  # Three fictional RAG policy documents
+retrieval/                  # Keyword retrieval and RAG assertions
+configs/                    # Independent RAG evaluation profile
+tests/                     # Seven baseline suites plus three RAG cases
 assertions/                # Typed reusable deterministic checks
 unit/                      # Assertion and HTTP adapter tests
 scripts/                   # Profile, report, health-check and mock runners
 .github/workflows/         # CI and optional manual live smoke
-docs/                      # Design, scaling and limitations
+docs/                      # Design, scaling, limitations and RAG guide
 ```
+
+## RAG example
+
+The independent RAG profile searches three fictional policy documents at runtime, sends retrieved fragments to the configured target, and evaluates retrieval and grounding. The mock profile verifies retrieval-to-HTTP wiring without Ollama; semantic assertions run only in the live profile. See [RAG implementation and assertion details](docs/RAG.md).
 
 ## Docker
 

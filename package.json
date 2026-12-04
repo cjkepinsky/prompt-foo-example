@@ -1,6 +1,6 @@
 {
   "name": "insurance-ai-quality-framework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
@@ -11,6 +11,8 @@
     "healthcheck": "node --env-file-if-exists=.env scripts/healthcheck.mjs",
     "test:unit": "npm run build && node --test unit/*.test.mjs",
     "test:mock": "npm run build && node scripts/mock-smoke.mjs",
+    "test:rag:mock": "npm run build && node scripts/rag-mock.mjs",
+    "test:rag": "npm run build && node --env-file-if-exists=.env scripts/run.mjs rag",
     "test:smoke": "npm run build && node --env-file-if-exists=.env scripts/run.mjs smoke",
     "test:regression": "npm run build && node --env-file-if-exists=.env scripts/run.mjs regression",
     "test:security": "npm run build && node --env-file-if-exists=.env scripts/run.mjs security",

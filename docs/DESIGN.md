@@ -2,10 +2,10 @@
 
 | Pattern / practice | Application |
 | --- | --- |
-| Adapter | A single provider translates the test interface to a concrete HTTP API. |
-| Strategy | Deterministic assertions and semantic rubrics evaluate different aspects; Promptfoo orchestrates them. |
-| Composition root | One YAML config composes prompts, providers and suites; no custom test engine. |
-| Separation of concerns | Policy, scenarios, prompts, transport and evaluation are separate modules. |
+| Adapter | The baseline and RAG providers adapt Promptfoo calls to the shared Ollama-compatible HTTP helper. |
+| Strategy | The keyword retriever sits behind a small `retrieve(query, options)` contract; deterministic checks and semantic rubrics evaluate different aspects. |
+| Composition root | Separate baseline and RAG YAML configs compose their prompts, providers and suites; Promptfoo remains the test engine. |
+| Separation of concerns | Baseline policy, RAG knowledge, retrieval, scenarios, prompts, transport and evaluation are separate modules. |
 | Data-driven testing | Test cases describe inputs and expected behavior without copying transport logic. |
 | Dependency injection via configuration | Endpoint, model, token and execution parameters are environmental settings. |
 | Fail fast | Invalid settings, HTTP errors and missing output fail rather than returning a fabricated success. |
