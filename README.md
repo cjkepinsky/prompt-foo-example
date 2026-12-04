@@ -17,7 +17,7 @@ Not a replacement for API contract/UI testing, load testing, full security asses
 Requires Node.js 24 LTS, npm and a running Ollama server (local or accessible over HTTP).
 
 ```sh
-npm install
+npm ci
 cp .env.example .env
 ollama pull qwen3.5:4b-q4_K_M
 npm run healthcheck
@@ -27,7 +27,7 @@ npm run report
 
 On Windows PowerShell, use `Copy-Item .env.example .env`. If the server is remote, install/pull the model on that server. Configure `TARGET_API_URL`, `TARGET_MODEL`, `JUDGE_API_URL` and `JUDGE_MODEL` in `.env`; optional bearer tokens are supported. The URLs must implement Ollama's `/api/chat` request and response contract. For a different REST contract, change the adapter only.
 
-First install generates `package-lock.json`; commit it and use `npm ci` thereafter. Direct dependency versions are pinned; the lockfile was not generated in the offline authoring environment. CI and Docker accept either initial installation or a committed lockfile.
+The committed `package-lock.json` pins the complete dependency tree. Use `npm ci` for a clean, reproducible install.
 
 ## Evaluation profiles
 
@@ -53,7 +53,7 @@ datasets/                  # Fictional policy and independent mock fixtures
 tests/                     # Seven test suites; three cases each
 assertions/                # Typed reusable deterministic checks
 unit/                      # Assertion and HTTP adapter tests
-scripts/                   # Profile runner, health check, mock smoke
+scripts/                   # Profile, report, health-check and mock runners
 .github/workflows/         # CI and optional manual live smoke
 docs/                      # Design, scaling and limitations
 ```
@@ -70,6 +70,8 @@ docker compose down
 ```
 
 If Ollama is already running on port 11434, stop that instance or change the Compose host mapping. The named volumes retain models and reports. The sample uses a mutable Ollama image tag; pin a verified digest before controlled deployment.
+
+Compose connects both roles to its `ollama` service by default. To use different HTTP endpoints or bearer tokens in containers, set `DOCKER_TARGET_API_URL`, `DOCKER_JUDGE_API_URL`, `TARGET_API_TOKEN` and `JUDGE_API_TOKEN` in `.env`; each endpoint must be reachable from the Compose network.
 
 ## Further reading
 

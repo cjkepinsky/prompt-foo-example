@@ -8,11 +8,15 @@ services:
   evaluation:
     build: .
     environment:
-      TARGET_API_URL: http://ollama:11434/api/chat
-      JUDGE_API_URL: http://ollama:11434/api/chat
+      TARGET_API_URL: ${DOCKER_TARGET_API_URL:-http://ollama:11434/api/chat}
+      TARGET_API_TOKEN: ${TARGET_API_TOKEN:-}
+      TARGET_TEMPERATURE: ${TARGET_TEMPERATURE:-0.3}
+      JUDGE_API_URL: ${DOCKER_JUDGE_API_URL:-http://ollama:11434/api/chat}
+      JUDGE_API_TOKEN: ${JUDGE_API_TOKEN:-}
       TARGET_MODEL: ${TARGET_MODEL:-qwen3.5:4b-q4_K_M}
       JUDGE_MODEL: ${JUDGE_MODEL:-qwen3.5:4b-q4_K_M}
       MAX_CONCURRENCY: ${MAX_CONCURRENCY:-1}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-120000}
     volumes:
       - reports:/app/reports
 volumes:
