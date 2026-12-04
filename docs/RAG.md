@@ -47,7 +47,7 @@ npm run healthcheck
 npm run test:rag
 ```
 
-`test:rag` runs exactly the three RAG cases and requires both the configured target and judge services. `test:rag:mock` starts a loopback HTTP stub, checks the retrieved passages and model setting in each request, and returns deterministic answers. It does not call Ollama and intentionally omits semantic judge assertions; use it for retrieval-to-HTTP wiring, not model quality. Reports are written under `reports/rag-<timestamp>/`. Provider metadata in the Promptfoo JSON/HTML report records the selected documents, scores, and context. Assertion failures, provider errors, and infrastructure failures should be diagnosed separately.
+`test:rag` runs exactly the three RAG cases and requires both the configured target and judge services. GitHub Actions keeps live model runs out of the default CI path; the existing manual `live` workflow input runs the smoke and RAG profiles against the local Ollama container. `test:rag:mock` starts a loopback HTTP stub, checks the retrieved passages and model setting in each request, and returns deterministic answers. It does not call Ollama and intentionally omits semantic judge assertions; use it for retrieval-to-HTTP wiring, not model quality. Reports are written under `reports/rag-<timestamp>/`. Provider metadata in the Promptfoo JSON/HTML report records the selected documents, scores, and context. Assertion failures, provider errors, and infrastructure failures should be diagnosed separately.
 
 ## Add documents and test cases
 

@@ -61,7 +61,7 @@ tests/                     # Seven baseline suites plus three RAG cases
 assertions/                # Typed reusable deterministic checks
 unit/                      # Assertion and HTTP adapter tests
 scripts/                   # Profile, report, health-check and mock runners
-.github/workflows/         # CI and optional manual live smoke
+.github/workflows/         # CI and optional manual live smoke and RAG evaluation
 docs/                      # Design, scaling, limitations and RAG guide
 ```
 

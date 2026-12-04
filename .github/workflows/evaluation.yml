@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       live:
-        description: Run local Ollama smoke evaluation
+        description: Run optional live Ollama smoke and RAG evaluations
         type: boolean
         default: false
 permissions:
@@ -49,6 +49,8 @@ jobs:
           docker exec ollama ollama pull qwen3.5:4b-q4_K_M
       - run: npm run healthcheck
       - run: npm run test:smoke
+      - name: Run optional live RAG evaluation
+        run: npm run test:rag
       - uses: actions/upload-artifact@v4
         if: always()
         with:
