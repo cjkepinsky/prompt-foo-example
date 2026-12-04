@@ -15,11 +15,13 @@ const packageDir = resolve('node_modules/promptfoo');
 const pkg = JSON.parse(readFileSync(resolve(packageDir, 'package.json'), 'utf8'));
 const bin = resolve(packageDir, typeof pkg.bin === 'string' ? pkg.bin : pkg.bin.promptfoo);
 const args = ['eval', '-c', 'promptfooconfig.yaml', '--no-cache', '--no-share', '--max-concurrency', String(concurrency), ...profiles[profile]];
-if (profile !== 'compare') args.push('--filter-prompts', '^baseline$');
+// Select prompt files directly; labels of loaded files can vary by Promptfoo version.
+args.push('--prompts', 'prompts/baseline.txt');
+if (profile === 'compare') args.push('prompts/candidate.txt');
 if (profile === 'consistency') args.push('--repeat', String(repeats));
 if (process.env.TEST_SHARD_RANGE) args.push('--filter-range', process.env.TEST_SHARD_RANGE);
 args.push('-o', `${out}/results.json`, `${out}/results.html`, `${out}/results.junit.xml`);
-const env = { ...process.env, PROMPTFOO_DISABLE_TELEMETRY: '1', PROMPTFOO_DISABLE_REMOTE_GENERATION: '1', PROMPTFOO_PASS_RATE_THRESHOLD: '100' };
+const env = { ...process.env, PROMPTFOO_CONFIG_DIR: resolve('.promptfoo'), PROMPTFOO_DISABLE_TELEMETRY: '1', PROMPTFOO_DISABLE_REMOTE_GENERATION: '1', PROMPTFOO_PASS_RATE_THRESHOLD: '100' };
 const child = spawn(process.execPath, [bin, ...args], { stdio: 'inherit', env });
 child.on('error', error => { console.error(error.message); process.exitCode = 1; });
 child.on('exit', code => { process.exitCode = code ?? 1; });
