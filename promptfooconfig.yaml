@@ -19,7 +19,7 @@ defaultTest:
         role: judge
   assert:
     - type: javascript
-      value: file://dist/business-rules.mjs:validateResponse
+      value: file://dist/business-rules.mjs
 tests:
   - file://tests/accuracy.yaml
   - file://tests/business.yaml
