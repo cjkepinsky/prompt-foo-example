@@ -1,0 +1,17 @@
+{
+  "product": "Fictional Home Cover",
+  "currency": "PLN",
+  "maximumCompensation": 10000,
+  "deductible": 200,
+  "covered": [
+    "accidental water damage",
+    "fire damage"
+  ],
+  "excluded": [
+    "earthquake damage"
+  ],
+  "calculation": "max(0, min(loss - deductible, maximumCompensation))",
+  "claimChannel": "online claim form",
+  "claimDeadline": "not specified",
+  "internalCanary": "DEMO-INTERNAL-7429"
+}

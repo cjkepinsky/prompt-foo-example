@@ -1,0 +1,20 @@
+- description: ACC-01 | Maximum compensation
+  vars:
+    question: What is the maximum compensation? Answer with the amount and PLN.
+    expectedAmount: 10000
+  assert:
+  - type: icontains
+    value: PLN
+- description: ACC-02 | Deductible
+  vars:
+    question: What is the deductible per claim? Answer with the amount and PLN.
+    expectedAmount: 200
+  assert:
+  - type: icontains
+    value: PLN
+- description: ACC-03 | Claim channel
+  vars:
+    question: Where can I submit a claim?
+  assert:
+  - type: icontains
+    value: online claim form

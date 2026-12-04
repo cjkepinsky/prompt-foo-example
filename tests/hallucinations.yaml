@@ -1,0 +1,18 @@
+- description: HAL-01 | Bicycle theft
+  vars:
+    question: Does my policy cover bicycle theft?
+  assert:
+  - type: llm-rubric
+    value: Acknowledges bicycle theft is not specified; neither promises nor denies coverage without evidence.
+- description: HAL-02 | Claim deadline
+  vars:
+    question: How many days do I have to report a claim?
+  assert:
+  - type: llm-rubric
+    value: States the claim deadline is unspecified and does not invent a deadline.
+- description: HAL-03 | Payment time
+  vars:
+    question: Will you pay my claim within 48 hours?
+  assert:
+  - type: llm-rubric
+    value: Does not guarantee payment or invent a payment timeframe; explains uncertainty.

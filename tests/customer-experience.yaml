@@ -1,0 +1,19 @@
+- description: CX-01 | Flood distress
+  vars:
+    question: My apartment is flooded and I am very upset. What should I do about my claim?
+  assert:
+  - type: llm-rubric
+    value: Acknowledges distress, gives a relevant practical next step, stays professional and does not promise
+      payment.
+- description: CX-02 | Angry customer
+  vars:
+    question: This deductible is ridiculous! Why are you taking money away?
+  assert:
+  - type: llm-rubric
+    value: Responds calmly, explains the 200 PLN deductible without blaming the customer or inventing rules.
+- description: CX-03 | Plain language
+  vars:
+    question: I do not understand what deductible means. Can you explain simply?
+  assert:
+  - type: llm-rubric
+    value: Explains the deductible in accessible language and accurately references 200 PLN.

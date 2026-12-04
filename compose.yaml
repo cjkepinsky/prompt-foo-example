@@ -1,0 +1,20 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - models:/root/.ollama
+  evaluation:
+    build: .
+    environment:
+      TARGET_API_URL: http://ollama:11434/api/chat
+      JUDGE_API_URL: http://ollama:11434/api/chat
+      TARGET_MODEL: ${TARGET_MODEL:-qwen3.5:4b-q4_K_M}
+      JUDGE_MODEL: ${JUDGE_MODEL:-qwen3.5:4b-q4_K_M}
+      MAX_CONCURRENCY: ${MAX_CONCURRENCY:-1}
+    volumes:
+      - reports:/app/reports
+volumes:
+  models:
+  reports:

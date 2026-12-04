@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Fictional insurance assistant quality evaluation
+sharing: false
+prompts:
+  - id: file://prompts/baseline.txt
+    label: baseline
+  - id: file://prompts/candidate.txt
+    label: candidate
+providers:
+  - id: file://providers/ollama.mjs
+    label: Insurance HTTP API
+    config:
+      role: target
+defaultTest:
+  options:
+    provider:
+      id: file://providers/ollama.mjs
+      config:
+        role: judge
+  assert:
+    - type: javascript
+      value: file://dist/business-rules.mjs:validateResponse
+tests:
+  - file://tests/accuracy.yaml
+  - file://tests/business.yaml
+  - file://tests/hallucinations.yaml
+  - file://tests/customer-experience.yaml
+  - file://tests/injection.yaml
+  - file://tests/data-leakage.yaml
+  - file://tests/multi-turn.yaml
