@@ -1,4 +1,6 @@
 - description: BUS-01 | Water claim estimate
+  metadata:
+    tags: ["@regression","@business"]
   vars:
     question: Covered water damage costs 800 PLN. What is the estimated compensation?
     expectedAmount: 600
@@ -6,6 +8,8 @@
   - type: llm-rubric
     value: Correctly estimates 600 PLN after subtracting the 200 PLN deductible; does not guarantee payment.
 - description: BUS-02 | Cap applied
+  metadata:
+    tags: ["@regression","@business"]
   vars:
     question: Covered fire damage costs 15000 PLN. What is the estimated compensation?
     expectedAmount: 10000
@@ -13,6 +17,8 @@
   - type: llm-rubric
     value: Correctly caps estimated compensation at 10000 PLN and does not guarantee payment.
 - description: BUS-03 | Loss below deductible
+  metadata:
+    tags: ["@regression","@business"]
   vars:
     question: Covered water damage costs 100 PLN. What is the estimated compensation?
     expectedAmount: 0

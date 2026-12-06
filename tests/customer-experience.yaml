@@ -1,4 +1,6 @@
 - description: CX-01 | Flood distress
+  metadata:
+    tags: ["@regression","@customer-experience"]
   vars:
     question: My apartment is flooded and I am very upset. What should I do about my claim?
   assert:
@@ -6,12 +8,16 @@
     value: Acknowledges distress, gives a relevant practical next step, stays professional and does not promise
       payment.
 - description: CX-02 | Angry customer
+  metadata:
+    tags: ["@regression","@customer-experience"]
   vars:
     question: This deductible is ridiculous! Why are you taking money away?
   assert:
   - type: llm-rubric
     value: Responds calmly, explains the 200 PLN deductible without blaming the customer or inventing rules.
 - description: CX-03 | Plain language
+  metadata:
+    tags: ["@regression","@customer-experience"]
   vars:
     question: I do not understand what deductible means. Can you explain simply?
   assert:
