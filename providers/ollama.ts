@@ -5,7 +5,7 @@ import {
   type OllamaSettings,
   type ProviderRole,
   type TokenUsage
-} from '../types/index.js';
+} from '../types/index.ts';
 
 interface FictionalPolicy {
   product: string;

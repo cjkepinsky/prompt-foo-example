@@ -15,7 +15,7 @@
 
 Maintained program code, including providers, assertions, retrieval, test generation, scripts and unit tests, uses strict TypeScript with ESM imports. Shared contracts live in `types/index.ts`; provider API responses and call context use Promptfoo's public types pinned by the lockfile. Runtime validation still checks JSON fixtures and HTTP responses because compile-time types do not validate external data.
 
-`npm run typecheck` runs `tsc --noEmit`. `npm run build` first removes stale `dist/` output, then compiles the entire source tree as NodeNext ESM into that directory. Promptfoo configuration and npm commands point to the compiled `.js` modules. YAML, JSON, Markdown and prompt files remain repository data and are loaded from their source directories at runtime. Generated JavaScript and maps are ignored by Git.
+`npm run typecheck` runs `tsc --noEmit`. `npm run build` first removes stale `dist/` output, then compiles the entire source tree as NodeNext ESM into that directory. Relative imports of local TypeScript source use `.ts` extensions; `rewriteRelativeImportExtensions` converts them to `.js` in emitted code. Promptfoo configuration and npm commands still point to the compiled `.js` modules. YAML, JSON, Markdown and prompt files remain repository data and are loaded from their source directories at runtime. Generated JavaScript and maps are ignored by Git.
 
 Custom assertions expose a default function export and are referenced without a `:functionName` suffix. This convention avoids the named-suffix/default-export ambiguity observed with Promptfoo 0.126.0 and is retained in 0.127.0. The assertion modules retain named exports for normal TypeScript imports and unit tests.
 

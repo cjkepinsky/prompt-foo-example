@@ -168,7 +168,7 @@ The contents of these source files were intentionally developed for this project
 
 - All maintained program modules use `.ts`. The project sets `"type": "module"` and uses NodeNext ESM compilation.
 - `npm run typecheck` checks the entire source tree without emitting files. `npm run build` removes old build output and generates `.js` modules and source maps in `dist/`, retaining the directory structure.
-- ESM relative imports in TypeScript use `.js` specifiers (for example `../types/index.js`), which TypeScript resolves to the corresponding source during compilation.
+- Relative imports of project modules use `.ts` specifiers (for example `../types/index.ts`). TypeScript's `rewriteRelativeImportExtensions` rewrites these to `.js` during emission; Node.js executes the resulting ESM files. Runtime file references and Promptfoo YAML still point to compiled `.js` files.
 - For example, `tests/rag-cases.ts` is editable scenario data, whereas `dist/tests/rag-cases.js` is generated. Promptfoo loads compiled modules; edit their TypeScript sources and rebuild, not the generated files.
 - Shared contracts live in `types/index.ts`; runtime checks validate external JSON and API responses independently of compile-time typing.
 
@@ -230,6 +230,7 @@ If Ollama is unavailable, start the Ollama application or service and ensure the
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "rewriteRelativeImportExtensions": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -612,7 +613,7 @@ tests:
 `tests/rag-cases.ts` is authored TypeScript scenario data, not a compiler artifact. It exports an array of scenario objects containing questions and expected behavior. A shortened RAG-01 example:
 
 ```typescript
-import { type RagTestCase } from '../types/index.js';
+import { type RagTestCase } from '../types/index.ts';
 
 export const ragCases: RagTestCase[] = [
   {
