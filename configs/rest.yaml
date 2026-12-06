@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Fictional insurance external REST test data evaluation
+sharing: false
+prompts:
+  - id: file://../prompts/baseline.txt
+    label: baseline
+providers:
+  - id: file://../dist/providers/ollama.js
+    label: Insurance HTTP API
+    config:
+      role: target
+tests:
+  - file://../dist/tests/rest-api.js
