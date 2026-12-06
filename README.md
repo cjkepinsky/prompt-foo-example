@@ -48,9 +48,9 @@ Maintained program code is TypeScript. `npm run typecheck` checks the source wit
 | `npm run test:unit` | Adapter and assertion tests, no model | — |
 | `npm run typecheck` | Strict TypeScript check, no generated output | — |
 | `npm run build` | Compile all maintained TypeScript into `dist/` | — |
-| `npm run test:mock` | Three smoke cases against mock HTTP server | 3 |
+| `npm run test:mock` | Three smoke cases through an in-process mock of the Ollama HTTP API | 3 |
 | `npm run test:rag` | Three live RAG scenarios using local target and judge | 3 |
-| `npm run test:rag:mock` | Three RAG scenarios against a mock target; no Ollama required | 3 |
+| `npm run test:rag:mock` | Three RAG scenarios through an in-process mock of the Ollama HTTP API; no Ollama or local port required | 3 |
 
 Target evaluations are not identical to HTTP calls: multi-turn tests issue more than one target call and rubric assertions invoke a judge. Reports are written under `reports/<profile>-<timestamp>/`. A failed assertion produces a failed evaluation; CI preserves reports even on failure. Mock results verify wiring, not AI quality.
 
