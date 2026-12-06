@@ -1,4 +1,4 @@
-# Insurance AI Quality Framework v0.2.0
+# Insurance AI Quality Framework v0.3.0
 
 A small portfolio project demonstrating scalable black-box AI quality evaluation using [Promptfoo](https://www.promptfoo.dev/) and an Ollama-compatible REST API. It uses a fictional home insurance policy and a small local model. No real customer or insurance data is used.
 
@@ -6,6 +6,7 @@ A small portfolio project demonstrating scalable black-box AI quality evaluation
 
 - 21 baseline scenarios: exactly three in each of seven categories, plus three separate RAG examples.
 - Deterministic TypeScript assertions combined with semantic LLM-as-a-judge evaluation.
+- Strict TypeScript source compiled to isolated ESM JavaScript under `dist/` before execution.
 - External test datasets, versioned prompts, independent target and judge, multi-turn HTTP calls.
 - Selectable evaluation profiles, concurrency, repetitions, shard ranges, HTML/JSON/JUnit outputs.
 - A separate, three-case RAG example with deterministic keyword retrieval and local LLM-as-a-judge context metrics.
@@ -19,6 +20,8 @@ Requires Node.js 24 LTS, npm and a running Ollama server (local or accessible ov
 
 ```sh
 npm ci
+npm run typecheck
+npm run test:unit
 cp .env.example .env
 ollama pull qwen3.5:4b-q4_K_M
 npm run healthcheck
@@ -31,6 +34,8 @@ On Windows PowerShell, use `Copy-Item .env.example .env`. If the server is remot
 
 The committed `package-lock.json` pins the complete dependency tree. Use `npm ci` for a clean, reproducible install.
 
+Maintained program code is TypeScript. `npm run typecheck` checks the source without emitting files. `npm run build` clears and recreates `dist/`, and all evaluation commands execute those compiled ESM modules. Generated JavaScript is ignored by Git.
+
 ## Evaluation profiles
 
 | Command | Scope | Target evaluations |
@@ -41,26 +46,31 @@ The committed `package-lock.json` pins the complete dependency tree. Use `npm ci
 | `npm run test:consistency` | Baseline, 3 repeats by default | 63 |
 | `npm run test:compare` | Baseline vs candidate | 42 |
 | `npm run test:unit` | Adapter and assertion tests, no model | — |
+| `npm run typecheck` | Strict TypeScript check, no generated output | — |
+| `npm run build` | Compile all maintained TypeScript into `dist/` | — |
 | `npm run test:mock` | Three smoke cases against mock HTTP server | 3 |
 | `npm run test:rag` | Three live RAG scenarios using local target and judge | 3 |
 | `npm run test:rag:mock` | Three RAG scenarios against a mock target; no Ollama required | 3 |
 
 Target evaluations are not identical to HTTP calls: multi-turn tests issue more than one target call and rubric assertions invoke a judge. Reports are written under `reports/<profile>-<timestamp>/`. A failed assertion produces a failed evaluation; CI preserves reports even on failure. Mock results verify wiring, not AI quality.
 
+To run one case, pass Promptfoo's filter after the profile command, for example `npm run test:regression -- --filter-pattern '^ACC-01$'`. The profile's configured filters, repetition count, shard range and concurrency remain in effect.
+
 ## Layout
 
 ```text
 promptfooconfig.yaml       # Composition root: providers, prompts, tests
-providers/                 # HTTP adapter and separate judge role
+providers/                 # Typed HTTP adapter and separate judge role
 prompts/                   # Baseline and candidate
 datasets/                  # Fictional baseline policy and mock fixtures
 knowledge/                  # Three fictional RAG policy documents
 retrieval/                  # Keyword retrieval and RAG assertions
 configs/                    # Independent RAG evaluation profile
 tests/                     # Seven baseline suites plus three RAG cases
-assertions/                # Typed reusable deterministic checks
-unit/                      # Assertion and HTTP adapter tests
-scripts/                   # Profile, report, health-check and mock runners
+assertions/                # Reusable deterministic checks
+types/                     # Shared provider, retrieval and scenario contracts
+unit/                      # TypeScript assertion and HTTP adapter tests
+scripts/                   # TypeScript profile, report, health-check and mock runners
 .github/workflows/         # CI and optional manual live smoke and RAG evaluation
 docs/                      # Design, scaling, limitations and RAG guide
 ```
@@ -89,6 +99,6 @@ Compose connects both roles to its `ollama` service by default. To use different
 - [Design patterns and maintainability](docs/DESIGN.md)
 - [Scaling, execution and limitations](docs/SCALING.md)
 - [Test design and judge limitations](tests/README.md)
-- [Provider adapter](providers/README.md)
+- [Provider adapter and TypeScript contracts](providers/README.md)
 
 See [LICENSE](LICENSE): recruitment evaluation only; not an open-source license. Dependencies retain their original licenses.

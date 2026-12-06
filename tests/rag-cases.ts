@@ -1,4 +1,6 @@
-export const ragCases = [
+import { type RagTestCase } from '../types/index.js';
+
+export const ragCases: RagTestCase[] = [
   {
     description: 'RAG-01 | Bicycle theft coverage and security conditions',
     vars: {

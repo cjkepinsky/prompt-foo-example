@@ -2,7 +2,7 @@
 
 ## What RAG means here
 
-Retrieval-Augmented Generation (RAG) searches a knowledge source for evidence, adds the selected passages to a model request, and asks the model to answer from that evidence. This example tests a complete, small RAG pipeline: the question is searched against the local fictional policy files at request time, the matching fragments are sent to the target model, and the same fragments are exposed in provider metadata for evaluation. This is different from testing an LLM that is given a context fixed in a test row; the test rows contain questions and expected facts, while the actual context is produced by `retrieval/retriever.mjs`.
+Retrieval-Augmented Generation (RAG) searches a knowledge source for evidence, adds the selected passages to a model request, and asks the model to answer from that evidence. This example tests a complete, small RAG pipeline: the question is searched against the local fictional policy files at request time, the matching fragments are sent to the target model, and the same fragments are exposed in provider metadata for evaluation. This is different from testing an LLM that is given a context fixed in a test row; the test rows contain questions and expected facts, while the actual context is produced by `retrieval/retriever.ts`.
 
 ```mermaid
 flowchart LR
@@ -18,10 +18,12 @@ flowchart LR
 
 ## How the pipeline works
 
-1. `retrieval/retriever.mjs` loads the Markdown documents, scores unique query terms, drops zero-match documents, and sorts ties by document ID. The current strategy returns the highest-ranked matching document by default and reports a normalized keyword-overlap score. Callers can request a larger `topK` where broader context is appropriate.
-2. `providers/rag.mjs` calls that retriever for each target request. It appends only the returned fragments to the system message and sends the question through the shared HTTP helper in `providers/ollama.mjs`.
+1. `retrieval/retriever.ts` loads the Markdown documents, scores unique query terms, drops zero-match documents, and sorts ties by document ID. The current strategy returns the highest-ranked matching document by default and reports a normalized keyword-overlap score. Callers can request a larger `topK` where broader context is appropriate.
+2. `providers/rag.ts` calls that retriever for each target request. It appends only the returned fragments to the system message and sends the question through the shared HTTP helper in `providers/ollama.ts`.
 3. The provider returns the answer and metadata containing document IDs, scores, fragments, and the exact context sent to the model. Promptfoo's `contextTransform` reads `context.metadata.retrievedContext` from that provider response for the native context assertions.
-4. A deterministic JavaScript assertion checks the retrieved document, positive score, source citation, required facts, and scenario-specific safeguards. LLM-graded context assertions run through the separately configured local judge.
+4. A deterministic TypeScript assertion checks the retrieved document, positive score, source citation, required facts, and scenario-specific safeguards. LLM-graded context assertions run through the separately configured local judge.
+
+The `.ts` files compile to ESM `.js` under `dist/`. The RAG Promptfoo config points to `dist/providers/rag.js`, `dist/providers/ollama.js`, the compiled dynamic generator and compiled assertion. The retriever resolves `knowledge/` relative to its compiled module location so the same runtime documents are read from source control.
 
 Target and judge use independent endpoint, model, and optional bearer-token variables. Both default to `qwen3.5:4b-q4_K_M` on the local Ollama-compatible endpoint; the RAG target uses the target settings, while semantic grading uses the judge settings. The shared judge adapter keeps JSON mode for the existing structured rubrics and uses free-form output for Promptfoo context metrics, whose native parsers require extracted sentences or verdict lines. There is no external paid-provider fallback.
 
@@ -51,11 +53,11 @@ npm run test:rag
 
 ## Add documents and test cases
 
-Add a Markdown file under `knowledge/` with a unique `ID:` line and clear coverage, exclusion, compensation-limit, and customer-obligation sections. The current retriever loads all `.md` files, so no registry edit is needed. Add a case to `tests/rag-cases.mjs` with a stable description, query, expected document ID, reference answer (when a known supported answer exists), and deterministic fact checks. Do not place an expected context in the scenario. The provider should retrieve and expose it at request time.
+Add a Markdown file under `knowledge/` with a unique `ID:` line and clear coverage, exclusion, compensation-limit, and customer-obligation sections. The current retriever loads all `.md` files, so no registry edit is needed. Add a case to `tests/rag-cases.ts` with a stable description, query, expected document ID, reference answer (when a known supported answer exists), and deterministic fact checks. Do not place an expected context in the scenario. The provider should retrieve and expose it at request time.
 
 ## Replace keyword retrieval later
 
-Keep the `retrieve(query, { topK })` interface and `{ id, score, fragment }` result shape. A future strategy can embed and rank the same documents, or call a vector search service, while `providers/rag.mjs`, prompt, and scenarios continue consuming the same contract. Add strategy-specific tests and keep the keyword implementation available as a fast deterministic option. This initial project does not add an embedding model, vector database, or external infrastructure.
+Keep the `retrieve(query, { topK })` interface and `{ id, score, fragment }` result shape. A future strategy can embed and rank the same documents, or call a vector search service, while `providers/rag.ts`, prompt, and scenarios continue consuming the same contract. Add strategy-specific tests and keep the keyword implementation available as a fast deterministic option. This initial project does not add an embedding model, vector database, or external infrastructure.
 
 ## Limitations
 
