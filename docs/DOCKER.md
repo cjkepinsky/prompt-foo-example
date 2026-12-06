@@ -55,11 +55,12 @@ Native example (requires compatible Node.js, npm and an available API):
 
 ```sh
 npm ci
+npm run build
 npm run healthcheck
 npm run test:regression -- --filter-pattern '^ACC-01'
 ```
 
-Prefer the npm profile scripts over a direct Promptfoo CLI invocation when reproducing framework results: the scripts compile the source, load .env if present, select the profile, disable cache and sharing, apply the pass-rate threshold and produce timestamped reports.
+Prefer the npm profile scripts over a direct Promptfoo CLI invocation when reproducing framework results: build once first; the scripts load `.env.promptfoo` and optional `.env` through Node, select the profile, use YAML cache/sharing defaults and produce timestamped reports.
 
 ## 4. Docker Compose architecture
 
@@ -108,7 +109,7 @@ environment:
 
 Compose reads the host .env for variable substitution; it does not copy that file into the evaluation image. .dockerignore excludes .env*. A message such as ".env not found. Continuing without it." inside the container is therefore expected: the required settings are injected as environment variables.
 
-The current Compose file passes both API URLs, model names, optional bearer tokens, target temperature, concurrency and request timeout. It does **not** automatically forward every variable in .env (for example TEST_REPETITIONS, TEST_SHARD_RANGE or NODE_EXTRA_CA_CERTS). Use an explicit `docker compose run -e NAME=value ...` override where appropriate, or extend the Compose configuration deliberately. The npm consistency profile defaults to three repetitions and YAML defaults to one concurrent evaluation; explicit CLI arguments can override these settings.
+The current Compose file passes both API URLs, model names, optional bearer tokens, target temperature and request timeout. It does **not** automatically forward every variable in .env (for example NODE_EXTRA_CA_CERTS). Use an explicit `docker compose run -e NAME=value ...` override where appropriate, or extend the Compose configuration deliberately. The npm consistency profile defaults to three repetitions and YAML defaults to one concurrent evaluation; explicit CLI arguments can override these settings.
 
 ### Check the effective endpoints
 
@@ -221,7 +222,7 @@ The runner disables the Promptfoo cache, so each repeated evaluation makes fresh
 docker compose run --build --rm evaluation npm run test:regression -- --filter-pattern '^ACC-01'
 ```
 
-Alternatively run `docker compose build evaluation` once before a series of tests. Source code is copied into the image at build time; it is not mounted from the host. Running without --build can reuse an older image even though npm recompiles the TypeScript source inside it.
+Alternatively run `docker compose build evaluation` once before a series of tests. Source code is copied into the image at build time; it is not mounted from the host. Running without --build can reuse an older image; runtime npm commands reuse the compiled TypeScript included in the image.
 
 The commands above use a shell-style single-quoted regex, suitable for Bash, Zsh and PowerShell. For Windows cmd.exe use double quotes instead.
 

@@ -178,6 +178,7 @@ Use Node.js 24.15.0 or later within the 24.x line, or Node.js 26 or later, as sp
 
 ```bash
 npm ci
+npm run build
 ```
 
 Create a local `.env` from `.env.example` if custom settings are required. The default configuration uses a locally running Ollama instance and the same model for both roles:
@@ -191,8 +192,6 @@ JUDGE_MODEL=qwen3.5:4b-q4_K_M
 JUDGE_API_URL=http://127.0.0.1:11434/api/chat
 
 REQUEST_TIMEOUT_MS=120000
-MAX_CONCURRENCY=1
-TEST_REPETITIONS=3
 ```
 
 Optional `TARGET_API_TOKEN` and `JUDGE_API_TOKEN` values are sent as bearer authorization tokens when configured. The endpoints must implement the Ollama-compatible request and response format used by the adapter. Changing the URL alone does not make an arbitrary API compatible.
@@ -305,24 +304,22 @@ The baseline scenarios are grouped into seven categories:
 For example, the RAG command is defined as:
 
 ```json
-"pretest:rag": "npm run build",
-"test:rag": "node --env-file-if-exists=.env dist/scripts/run.js rag -c configs/rag.yaml"
+"test:rag": "node --env-file=.env.promptfoo --env-file-if-exists=.env dist/scripts/run.js rag -c configs/rag.yaml"
 ```
 
 The wrapper `scripts/run.ts` (executed as `dist/scripts/run.js`):
 
 1. Reads a report label and the native Promptfoo CLI arguments supplied by the npm profile.
 2. Creates a timestamped output directory under `reports/` and resolves the installed CLI.
-3. Applies optional environment overrides for concurrency, repeats and sharding.
-4. Launches Promptfoo with the native arguments and three export paths, then propagates its exit code.
+3. Launches Promptfoo with the native arguments and three export paths, then propagates its exit code.
 
 The npm profiles own config selection, prompt selection and metadata filters. YAML owns common execution defaults.
 
-The wrapper also sets the local Promptfoo configuration directory, disables telemetry and remote generation, and sets a 100% pass-rate threshold for profile runs. A failed evaluation can therefore produce a nonzero exit code without representing an infrastructure error.
+Node loads `.env.promptfoo` and optional `.env` before running the wrapper. The committed defaults set the local Promptfoo configuration directory, disable telemetry and remote generation, and set a 100% pass-rate threshold. A failed evaluation can therefore produce a nonzero exit code without representing an infrastructure error.
 
 ### 5.3 Run one scenario or category
 
-The wrapper forwards trailing arguments to Promptfoo. From the repository root, use npm's `--` separator to pass filters while retaining the normal build, environment, and report lifecycle:
+The wrapper forwards trailing arguments to Promptfoo. From the repository root, use npm's `--` separator to pass filters while retaining the normal environment and report lifecycle (build first):
 
 ```bash
 npm run test:regression -- --filter-pattern '^HAL-01'
@@ -396,8 +393,8 @@ pf eval -c promptfooconfig.yaml \
 Adjust project profile settings temporarily:
 
 ```bash
-TEST_REPETITIONS=5 npm run test:consistency
-MAX_CONCURRENCY=2 npm run test:regression
+npm run test:consistency -- --repeat 5
+npm run test:regression -- --max-concurrency 2
 TARGET_TEMPERATURE=0.8 npm run test:regression
 ```
 
@@ -832,6 +829,7 @@ Unlike a typical imperative UI test, a Promptfoo evaluation declares inputs, pro
 
 ```bash
 npm ci
+npm run build
 npm run test:unit
 npm run test:mock
 npm run test:rag:mock

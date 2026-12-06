@@ -21,7 +21,7 @@ GET /test-cases --> tests/rest-api.ts --> Promptfoo
 - `scripts/test-data-api.ts`: loopback Node.js HTTP server; returns three cases, with no external dependencies.
 - `tests/rest-api.ts`: async default-export generator; checks HTTP status, timeout (5 seconds), non-empty array, field types and unique IDs. Converts each response item to a Promptfoo test description, question and assertions.
 - `configs/rest.yaml`: independent configuration; uses the existing baseline prompt and target provider.
-- `scripts/run.ts`: shared timestamped report and environment wrapper; REST CLI arguments live in `package.json`.
+- `scripts/run.ts`: shared timestamped report wrapper; REST CLI arguments live in `package.json`.
 - `scripts/mock-integration.ts`: self-contained integration check using real loopback HTTP for both data and deterministic target.
 
 ## REST contract
@@ -41,7 +41,7 @@ The other cases check the deductible (REST-02) and the claim channel (REST-03). 
 
 ## Local execution (macOS, Linux, Windows)
 
-Install dependencies with `npm ci`. Configure the real target in `.env` as for other live profiles, and start Ollama or another compatible server.
+Install dependencies with `npm ci`, then run `npm run build` once (repeat after TypeScript changes). Configure the real target in `.env` as for other live profiles, and start Ollama or another compatible server.
 
 Terminal 1:
 
@@ -59,7 +59,7 @@ npm run test:rest -- --filter-pattern "^REST-02$"
 npm run report
 ```
 
-The first command evaluates all three cases; the second evaluates just REST-02. Stop the mock with Ctrl+C. The runner compiles TypeScript to ESM, disables caching/sharing and saves JSON, HTML and JUnit XML in `reports/rest-<timestamp>/`. The usual Promptfoo report UI is available with `npm run report`.
+The first command evaluates all three cases; the second evaluates just REST-02. Stop the mock with Ctrl+C. The build compiles TypeScript to ESM; the evaluation uses YAML cache/sharing defaults and saves JSON, HTML and JUnit XML in `reports/rest-<timestamp>/`. The usual Promptfoo report UI is available with `npm run report`.
 
 To use a different data service, set `TEST_DATA_API_URL` in `.env` or the process environment. This example does not implement data API authentication. Use HTTPS and approved datasets for real services; extend the adapter for authenticated contracts. Keep secrets out of test data and reports. The test data URL is independent of `TARGET_API_URL` (model endpoint).
 
