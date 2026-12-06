@@ -168,7 +168,29 @@ The contents of these source files were intentionally developed for this project
 
 - All maintained program modules use `.ts`. The project sets `"type": "module"` and uses NodeNext ESM compilation.
 - `npm run typecheck` checks the entire source tree without emitting files. `npm run build` removes old build output and generates `.js` modules and source maps in `dist/`, retaining the directory structure.
-- Relative imports of project modules use `.ts` specifiers (for example `../types/index.ts`). TypeScript's `rewriteRelativeImportExtensions` rewrites these to `.js` during emission; Node.js executes the resulting ESM files. Runtime file references and Promptfoo YAML still point to compiled `.js` files.
+- Project modules use native Node.js package-import aliases such as `#providers/ollama.ts` and `#types/index.ts`. The `imports` field in `package.json` maps these aliases to compiled JavaScript. NodeNext resolves the output targets back to the corresponding TypeScript source during type checking. The emitted alias is unchanged; Node.js resolves it at runtime.
+- Relative `.ts` imports also remain supported: TypeScript's `rewriteRelativeImportExtensions` rewrites them to `.js` during emission. Runtime file references and Promptfoo YAML still point to compiled `.js` files.
+
+For example, the alias mapping is defined in `package.json`:
+
+```json
+{
+  "imports": {
+    "#providers/*.ts": "./dist/providers/*.js",
+    "#assertions/*.ts": "./dist/assertions/*.js",
+    "#retrieval/*.ts": "./dist/retrieval/*.js",
+    "#types/*.ts": "./dist/types/*.js",
+    "#tests/*.ts": "./dist/tests/*.js",
+    "#scripts/*.ts": "./dist/scripts/*.js"
+  }
+}
+```
+
+```typescript
+import { chat, settings } from '#providers/ollama.ts';
+```
+
+The same specifier is retained in emitted JavaScript; Node.js resolves it to `dist/providers/ollama.js`. Do not replace runtime URLs or Promptfoo `file://` references with these package aliases.
 - For example, `tests/rag-cases.ts` is editable scenario data, whereas `dist/tests/rag-cases.js` is generated. Promptfoo loads compiled modules; edit their TypeScript sources and rebuild, not the generated files.
 - Shared contracts live in `types/index.ts`; runtime checks validate external JSON and API responses independently of compile-time typing.
 
@@ -613,7 +635,7 @@ tests:
 `tests/rag-cases.ts` is authored TypeScript scenario data, not a compiler artifact. It exports an array of scenario objects containing questions and expected behavior. A shortened RAG-01 example:
 
 ```typescript
-import { type RagTestCase } from '../types/index.ts';
+import { type RagTestCase } from '#types/index.ts';
 
 export const ragCases: RagTestCase[] = [
   {

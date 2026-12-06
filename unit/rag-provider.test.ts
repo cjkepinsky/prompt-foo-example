@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import RagProvider from '../providers/rag.ts';
+import RagProvider from '#providers/rag.ts';
 
 interface RecordedRequest {
   url: string;

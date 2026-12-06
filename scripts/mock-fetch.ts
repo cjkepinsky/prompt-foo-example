@@ -1,4 +1,4 @@
-import { respondToMockRequest, type MockProfile } from './mock-api.ts';
+import { respondToMockRequest, type MockProfile } from '#scripts/mock-api.ts';
 
 const profileValue = process.env.MOCK_PROFILE;
 const requestLog = process.env.MOCK_HTTP_LOG;

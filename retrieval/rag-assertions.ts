@@ -1,4 +1,4 @@
-import { type AssertionResult, type RetrievedDocument } from '../types/index.ts';
+import { type AssertionResult, type RetrievedDocument } from '#types/index.ts';
 
 interface RagAssertionContext {
   vars?: Record<string, unknown>;

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { startMockHttpServer } from './mock-api.ts';
+import { startMockHttpServer } from '#scripts/mock-api.ts';
 
 const temporaryDirectory = mkdtempSync(join(tmpdir(), 'insurance-rag-mock-'));
 const requestLog = join(temporaryDirectory, 'requests.jsonl');

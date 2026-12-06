@@ -1,5 +1,5 @@
-import { ragCases } from './rag-cases.ts';
-import { type RagAssertion, type RagTestCase } from '../types/index.ts';
+import { ragCases } from '#tests/rag-cases.ts';
+import { type RagAssertion, type RagTestCase } from '#types/index.ts';
 
 const assertionReference = new URL('../retrieval/rag-assertions.js', import.meta.url).href;
 const contextTransform = 'context.metadata.retrievedContext';
