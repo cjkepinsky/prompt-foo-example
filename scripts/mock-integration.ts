@@ -25,10 +25,10 @@ try {
   const nodeOptions = target
     ? process.env.NODE_OPTIONS ?? ''
     : [process.env.NODE_OPTIONS, `--import=${preload}`].filter(Boolean).join(' ');
-  // Reuse public npm profiles; skip their pre-build hooks because the mock command already compiled the project.
+  // Reuse the public npm profiles without compiling again.
   const npm = process.env.npm_execpath;
   if (!npm) throw new Error('Start this integration through its npm script');
-  const child = spawn(process.execPath, [npm, '--ignore-scripts', 'run', `test:${profile}`], {
+  const child = spawn(process.execPath, [npm, 'run', `test:${profile}`], {
     stdio: 'inherit',
     env: {
       ...process.env,
@@ -42,8 +42,7 @@ try {
       JUDGE_MODEL: 'mock-judge',
       JUDGE_API_TOKEN: '',
       TEST_DATA_API_URL: dataApi?.url ?? '',
-      TEST_SHARD_RANGE: '',
-      MOCK_EVAL_NODE_OPTIONS: nodeOptions
+      NODE_OPTIONS: nodeOptions
     }
   });
   const code = await new Promise<number | null>((done, reject) => {

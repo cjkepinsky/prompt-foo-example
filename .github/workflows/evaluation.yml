@@ -21,10 +21,20 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run build
       - run: npm run test:unit
       - run: npm run test:mock
       - run: npm run test:rag:mock
       - run: npm run test:rest:mock
+      - name: Verify timestamped reports and local history
+        shell: bash
+        run: |
+          for profile in smoke rag rest; do
+            for report in results.json results.html results.junit.xml; do
+              compgen -G "reports/$profile-*/$report" > /dev/null
+            done
+          done
+          test -d .promptfoo
       - name: Validate Compose configuration
         run: docker compose config --quiet
       - name: Build evaluation image
@@ -49,6 +59,7 @@ jobs:
           docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:latest
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:11434/api/tags && break; sleep 2; done
           docker exec ollama ollama pull qwen3.5:4b-q4_K_M
+      - run: npm run build
       - run: npm run healthcheck
       - run: npm run test:smoke
       - name: Run optional live RAG evaluation
