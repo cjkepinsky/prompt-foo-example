@@ -21,8 +21,8 @@ GET /test-cases --> tests/rest-api.ts --> Promptfoo
 - `scripts/test-data-api.ts`: loopback Node.js HTTP server; returns three cases, with no external dependencies.
 - `tests/rest-api.ts`: async default-export generator; checks HTTP status, timeout (5 seconds), non-empty array, field types and unique IDs. Converts each response item to a Promptfoo test description, question and assertions.
 - `configs/rest.yaml`: independent configuration; uses the existing baseline prompt and target provider.
-- `scripts/run.ts`: existing reporting pipeline, with a new REST profile.
-- `scripts/rest-mock.ts`: self-contained integration check using real loopback HTTP for both data and deterministic target.
+- `scripts/run.ts`: shared timestamped report and environment wrapper; REST CLI arguments live in `package.json`.
+- `scripts/mock-integration.ts`: self-contained integration check using real loopback HTTP for both data and deterministic target.
 
 ## REST contract
 

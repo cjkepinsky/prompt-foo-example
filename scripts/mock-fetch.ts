@@ -1,3 +1,4 @@
+// Provides an offline fetch interceptor for smoke and RAG when the environment forbids binding a loopback HTTP server.
 import { respondToMockRequest, type MockProfile } from './mock-api.ts';
 
 const profileValue = process.env.MOCK_PROFILE;

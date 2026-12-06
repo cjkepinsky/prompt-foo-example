@@ -21,7 +21,7 @@ Docker does not guarantee identical LLM answers, identical hardware, or exact lo
 | [.dockerignore](../.dockerignore) | Excludes local dependencies, generated code, Git metadata, environment files, reports and Promptfoo state from the image build context. |
 | [.env.example](../.env.example) | Documents native endpoint settings and optional Compose-specific overrides. |
 | [evaluation.yml](../.github/workflows/evaluation.yml) | Defines the current GitHub Actions jobs. It is not the local Compose configuration. |
-| [package.json](../package.json) and [scripts/run.ts](../scripts/run.ts) | Define the evaluation commands and profiles used in both native and container execution. |
+| [package.json](../package.json) and [scripts/run.ts](../scripts/run.ts) | Define native Promptfoo CLI profiles and the shared timestamped report wrapper used in both native and container execution. |
 
 ### Dockerfile, line by line
 
@@ -108,7 +108,7 @@ environment:
 
 Compose reads the host .env for variable substitution; it does not copy that file into the evaluation image. .dockerignore excludes .env*. A message such as ".env not found. Continuing without it." inside the container is therefore expected: the required settings are injected as environment variables.
 
-The current Compose file passes both API URLs, model names, optional bearer tokens, target temperature, concurrency and request timeout. It does **not** automatically forward every variable in .env (for example TEST_REPETITIONS, TEST_SHARD_RANGE or NODE_EXTRA_CA_CERTS). Use an explicit `docker compose run -e NAME=value ...` override where appropriate, or extend the Compose configuration deliberately. The runner defaults to three repetitions for the consistency profile and one concurrent evaluation; explicit CLI arguments can select repeat counts.
+The current Compose file passes both API URLs, model names, optional bearer tokens, target temperature, concurrency and request timeout. It does **not** automatically forward every variable in .env (for example TEST_REPETITIONS, TEST_SHARD_RANGE or NODE_EXTRA_CA_CERTS). Use an explicit `docker compose run -e NAME=value ...` override where appropriate, or extend the Compose configuration deliberately. The npm consistency profile defaults to three repetitions and YAML defaults to one concurrent evaluation; explicit CLI arguments can override these settings.
 
 ### Check the effective endpoints
 

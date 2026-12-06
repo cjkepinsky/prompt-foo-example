@@ -1,3 +1,4 @@
+// Checks the configured target and judge through the real HTTP adapter to diagnose connectivity, model and authentication problems before evaluation.
 import { chat, settings } from '../providers/ollama.ts';
 
 for (const role of ['target', 'judge'] as const) {
