@@ -17,10 +17,10 @@ Maintained program code, including providers, assertions, retrieval, test genera
 
 `npm run typecheck` runs `tsc --noEmit`. `npm run build` first removes stale `dist/` output, then compiles the entire source tree as NodeNext ESM into that directory. Promptfoo configuration and npm commands point to the compiled `.js` modules. YAML, JSON, Markdown and prompt files remain repository data and are loaded from their source directories at runtime. Generated JavaScript and maps are ignored by Git.
 
-Custom assertions expose a default function export and are referenced without a `:functionName` suffix. Promptfoo 0.126.0 resolves a named suffix against the selected default export when both are present; pointing directly to the default ESM function avoids that ambiguity. The assertion modules retain named exports for normal TypeScript imports and unit tests.
+Custom assertions expose a default function export and are referenced without a `:functionName` suffix. This convention avoids the named-suffix/default-export ambiguity observed with Promptfoo 0.126.0 and is retained in 0.127.0. The assertion modules retain named exports for normal TypeScript imports and unit tests.
 
 Add a case to an existing suite; add a suite by referencing it in the composition root. Keep IDs stable, expectations reviewable and business rules in the policy fixture. Change the adapter when the HTTP contract changes. Do not build generic abstractions until multiple concrete use cases require them.
 
-Use a separate, calibrated judge for credible results. Pin dependencies and record the exact model digest, prompt version, dataset revision and parameters for meaningful comparisons. Never commit credentials or real customer conversations. Reports can include prompts and responses; treat them as sensitive. Disable sharing and remote generation, and verify network egress controls when required.
+Use a separate, calibrated judge for credible results. The project pins Promptfoo 0.127.0 and uses scoped npm overrides for patched transitive dependencies. Pin dependencies and record the exact model digest, prompt version, dataset revision and parameters for meaningful comparisons. Never commit credentials or real customer conversations. Reports can include prompts and responses; treat them as sensitive. Disable sharing and remote generation, and verify network egress controls when required.
 
 Store conversation history as a JSON string in test variables so Promptfoo does not expand arrays into independent cases.

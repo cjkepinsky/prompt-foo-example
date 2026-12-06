@@ -1,4 +1,4 @@
-# Insurance AI Quality Framework v0.3.0
+# Insurance AI Quality Framework v0.3.1
 
 A small portfolio project demonstrating scalable black-box AI quality evaluation using [Promptfoo](https://www.promptfoo.dev/) and an Ollama-compatible REST API. It uses a fictional home insurance policy and a small local model. No real customer or insurance data is used.
 
@@ -16,7 +16,7 @@ Not a replacement for API contract/UI testing, load testing, full security asses
 
 ## Quick start
 
-Requires Node.js 24 LTS, npm and a running Ollama server (local or accessible over HTTP).
+Requires Node.js 24.15.0 or later within 24.x, or Node.js 26+, npm, and a running Ollama-compatible server for live evaluations. The pinned evaluation engine is Promptfoo 0.127.0.
 
 ```sh
 npm ci
@@ -32,7 +32,7 @@ npm run report
 
 On Windows PowerShell, use `Copy-Item .env.example .env`. If the server is remote, install/pull the model on that server. Configure `TARGET_API_URL`, `TARGET_MODEL`, `JUDGE_API_URL` and `JUDGE_MODEL` in `.env`; optional bearer tokens are supported. The URLs must implement Ollama's `/api/chat` request and response contract. For a different REST contract, change the adapter only.
 
-The committed `package-lock.json` pins the complete dependency tree. Use `npm ci` for a clean, reproducible install.
+The committed `package-lock.json` pins the complete dependency tree. Use `npm ci` for a clean, reproducible install and `npm audit` to review dependency advisories. Scoped npm overrides pin patched transitive `cross-spawn` and `ws` versions.
 
 Maintained program code is TypeScript. `npm run typecheck` checks the source without emitting files. `npm run build` clears and recreates `dist/`, and all evaluation commands execute those compiled ESM modules. Generated JavaScript is ignored by Git.
 
@@ -54,7 +54,7 @@ Maintained program code is TypeScript. `npm run typecheck` checks the source wit
 
 Target evaluations are not identical to HTTP calls: multi-turn tests issue more than one target call and rubric assertions invoke a judge. Reports are written under `reports/<profile>-<timestamp>/`. A failed assertion produces a failed evaluation; CI preserves reports even on failure. Mock results verify wiring, not AI quality.
 
-To run one case, pass Promptfoo's filter after the profile command, for example `npm run test:regression -- --filter-pattern '^ACC-01$'`. The profile's configured filters, repetition count, shard range and concurrency remain in effect.
+To run one case, pass Promptfoo's filter after the profile command, for example `npm run test:regression -- --filter-pattern '^ACC-01'`. The profile's configured filters, repetition count, shard range and concurrency remain in effect.
 
 ## Layout
 
@@ -96,6 +96,8 @@ Compose connects both roles to its `ollama` service by default. To use different
 
 ## Further reading
 
+- [How the framework works](docs/How%20It%20Works.md)
+- [HTTPS/TLS and VPN connectivity](docs/HTTPS-and-VPN.md)
 - [Design patterns and maintainability](docs/DESIGN.md)
 - [Scaling, execution and limitations](docs/SCALING.md)
 - [Test design and judge limitations](tests/README.md)
