@@ -5,15 +5,15 @@ prompts:
   - id: file://../prompts/rag.txt
     label: rag
 providers:
-  - id: file://../providers/rag.mjs
+  - id: file://../dist/providers/rag.js
     label: RAG target over Ollama-compatible HTTP
     config:
       role: target
 defaultTest:
   options:
     provider:
-      id: file://../providers/ollama.mjs
+      id: file://../dist/providers/ollama.js
       config:
         role: judge
 tests:
-  - file://../tests/rag.mjs
+  - file://../dist/tests/rag.js

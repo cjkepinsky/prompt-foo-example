@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ragCases } from '../tests/rag-cases.mjs';
-import { retrieve } from '../retrieval/retriever.mjs';
-import { validateRagResponse } from '../retrieval/rag-assertions.mjs';
+import { ragCases } from '../tests/rag-cases.js';
+import { retrieve } from '../retrieval/retriever.js';
+import { validateRagResponse } from '../retrieval/rag-assertions.js';
+import { type RagTestCase } from '../types/index.js';
 
-const metadataFor = (scenario) => {
+const metadataFor = (scenario: RagTestCase) => {
   const docs = retrieve(scenario.vars.query);
   return {
     retrievedDocuments: docs,

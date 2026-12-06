@@ -15,4 +15,4 @@ A factual smoke suite uses only deterministic checks; semantic rubrics cover hig
 The default judge uses the same small model for convenience; this is not independent validation. Evaluate false positives and false negatives with labeled human-reviewed examples before trusting model scores. Never include a test's golden answer in the target request. Multi-turn cases send actual earlier model responses as conversation history and score the final answer; they do not prove application session isolation.
 
 
-The independent RAG profile adds exactly three cases from `rag-cases.mjs`. It retrieves policy fragments at request time and grades the same provider metadata; see [RAG evaluation](../docs/RAG.md). These cases do not change the 21-case baseline regression profile.
+The independent RAG profile adds exactly three cases from `rag-cases.ts`. It retrieves policy fragments at request time and grades the same provider metadata; see [RAG evaluation](../docs/RAG.md). These cases do not change the 21-case baseline regression profile. The test data is authored in TypeScript, compiled into `dist/tests/`, then loaded by Promptfoo as an ESM dynamic test generator.

@@ -7,19 +7,19 @@ prompts:
   - id: file://prompts/candidate.txt
     label: candidate
 providers:
-  - id: file://providers/ollama.mjs
+  - id: file://dist/providers/ollama.js
     label: Insurance HTTP API
     config:
       role: target
 defaultTest:
   options:
     provider:
-      id: file://providers/ollama.mjs
+      id: file://dist/providers/ollama.js
       config:
         role: judge
   assert:
     - type: javascript
-      value: file://dist/business-rules.mjs
+      value: file://dist/assertions/business-rules.js
 tests:
   - file://tests/accuracy.yaml
   - file://tests/business.yaml
