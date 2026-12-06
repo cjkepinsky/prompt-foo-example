@@ -1,4 +1,4 @@
-import { chat, settings } from '#providers/ollama.ts';
+import { chat, settings } from '../providers/ollama.ts';
 
 for (const role of ['target', 'judge'] as const) {
   try {

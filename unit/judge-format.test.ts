@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import OllamaProvider from '#providers/ollama.ts';
+import OllamaProvider from '../providers/ollama.ts';
 
 interface JudgeRequest {
   format?: unknown;

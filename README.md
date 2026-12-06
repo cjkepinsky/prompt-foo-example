@@ -34,7 +34,7 @@ On Windows PowerShell, use `Copy-Item .env.example .env`. If the server is remot
 
 The committed `package-lock.json` pins the complete dependency tree. Use `npm ci` for a clean, reproducible install and `npm audit` to review dependency advisories. Scoped npm overrides pin patched transitive `cross-spawn` and `ws` versions.
 
-Maintained program code is TypeScript. `npm run typecheck` checks the source without emitting files. `npm run build` clears and recreates `dist/`, and all evaluation commands execute those compiled ESM modules. Local modules use native Node.js package-import aliases such as `#providers/ollama.ts`, declared in `package.json` and mapped to compiled `.js` files under `dist/`. Relative `.ts` imports remain supported and are rewritten by the compiler. Generated JavaScript is ignored by Git.
+Maintained program code is TypeScript. `npm run typecheck` checks the source without emitting files. `npm run build` clears and recreates `dist/`, and all evaluation commands execute those compiled ESM modules. Relative imports of local modules use `.ts`; the compiler rewrites these to `.js` when emitting ESM. Generated JavaScript is ignored by Git.
 
 ## Evaluation profiles
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type RetrievedDocument } from '#types/index.ts';
+import { type RetrievedDocument } from '../types/index.ts';
 
 export interface RetrievalOptions {
   topK?: number;

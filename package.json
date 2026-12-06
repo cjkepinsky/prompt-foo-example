@@ -7,14 +7,6 @@
   "engines": {
     "node": "^24.15.0 || >=26"
   },
-  "imports": {
-    "#providers/*.ts": "./dist/providers/*.js",
-    "#assertions/*.ts": "./dist/assertions/*.js",
-    "#retrieval/*.ts": "./dist/retrieval/*.js",
-    "#types/*.ts": "./dist/types/*.js",
-    "#tests/*.ts": "./dist/tests/*.js",
-    "#scripts/*.ts": "./dist/scripts/*.js"
-  },
   "scripts": {
     "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
