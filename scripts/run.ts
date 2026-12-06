@@ -24,7 +24,8 @@ const profiles: Record<string, string[]> = {
   security: ['--filter-pattern', '^(INJ|LEAK)-'],
   consistency: [],
   compare: [],
-  rag: []
+  rag: [],
+  rest: []
 };
 if (!(profile in profiles)) throw new Error(`Unknown profile: ${profile}`);
 
@@ -39,14 +40,15 @@ const outputDirectory = `reports/${profile}-${stamp}`;
 mkdirSync(outputDirectory, { recursive: true });
 const packageDirectory = resolve('node_modules/promptfoo');
 const binary = readPromptfooBinary(packageDirectory);
-const config = profile === 'rag' ? 'configs/rag.yaml' : 'promptfooconfig.yaml';
+const independent = profile === 'rag' || profile === 'rest';
+const config = independent ? `configs/${profile}.yaml` : 'promptfooconfig.yaml';
 const args = [
   'eval', '-c', config, '--no-cache', '--no-share', '--max-concurrency', String(concurrency),
   ...profiles[profile]
 ];
 
-// The RAG config owns its prompt; legacy profiles continue selecting prompt files directly.
-if (profile !== 'rag') args.push('--prompts', 'prompts/baseline.txt');
+// Independent configs own their prompts; legacy profiles select prompt files directly.
+if (!independent) args.push('--prompts', 'prompts/baseline.txt');
 if (profile === 'compare') args.push('prompts/candidate.txt');
 if (profile === 'consistency') args.push('--repeat', String(repeats));
 if (process.env.TEST_SHARD_RANGE) args.push('--filter-range', process.env.TEST_SHARD_RANGE);

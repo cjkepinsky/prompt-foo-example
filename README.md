@@ -4,7 +4,7 @@ A small portfolio project demonstrating scalable black-box AI quality evaluation
 
 ## What it demonstrates
 
-- 21 baseline scenarios: exactly three in each of seven categories, plus three separate RAG examples.
+- 21 baseline scenarios: exactly three in each of seven categories, plus three separate RAG examples and three REST-sourced cases.
 - Deterministic TypeScript assertions combined with semantic LLM-as-a-judge evaluation.
 - Strict TypeScript source compiled to isolated ESM JavaScript under `dist/` before execution.
 - External test datasets, versioned prompts, independent target and judge, multi-turn HTTP calls.
@@ -51,6 +51,8 @@ Maintained program code is TypeScript. `npm run typecheck` checks the source wit
 | `npm run test:mock` | Three smoke cases against a deterministic Ollama HTTP mock; no Ollama required | 3 |
 | `npm run test:rag` | Three live RAG scenarios using local target and judge | 3 |
 | `npm run test:rag:mock` | Three RAG scenarios against a deterministic Ollama HTTP mock; no Ollama required | 3 |
+| `npm run test:rest` | Three cases fetched from a test-data REST API; configured live target | 3 |
+| `npm run test:rest:mock` | REST data and deterministic target over loopback HTTP; no Ollama required | 3 |
 
 Target evaluations are not identical to HTTP calls: multi-turn tests issue more than one target call and rubric assertions invoke a judge. Reports are written under `reports/<profile>-<timestamp>/`. A failed assertion produces a failed evaluation; CI preserves reports even on failure. Mock results verify wiring, not AI quality.
 
@@ -65,8 +67,8 @@ prompts/                   # Baseline and candidate
 datasets/                  # Fictional baseline policy and mock fixtures
 knowledge/                  # Three fictional RAG policy documents
 retrieval/                  # Keyword retrieval and RAG assertions
-configs/                    # Independent RAG evaluation profile
-tests/                     # Seven baseline suites plus three RAG cases
+configs/                    # Independent RAG and REST evaluation profiles
+tests/                     # Baseline suites and dynamic RAG / REST cases
 assertions/                # Reusable deterministic checks
 types/                     # Shared provider, retrieval and scenario contracts
 unit/                      # TypeScript assertion and HTTP adapter tests
@@ -78,6 +80,10 @@ docs/                      # Design, scaling, limitations and RAG guide
 ## RAG example
 
 The independent RAG profile searches three fictional policy documents at runtime, sends retrieved fragments to the configured target, and evaluates retrieval and grounding. The mock profile verifies retrieval-to-HTTP wiring without Ollama; semantic assertions run only in the live profile. See [RAG implementation and assertion details](docs/RAG.md).
+
+## External test data example
+
+Run `npm run mock:test-data` in one terminal and `npm run test:rest` in another. The independent profile fetches questions and expectations over HTTP at evaluation time. Run `npm run test:rest:mock` for a self-contained deterministic check. See [REST data-driven testing](docs/REST-TEST-DATA.md).
 
 ## Docker
 

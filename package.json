@@ -21,7 +21,10 @@
     "test:security": "npm run build && node --env-file-if-exists=.env dist/scripts/run.js security",
     "test:consistency": "npm run build && node --env-file-if-exists=.env dist/scripts/run.js consistency",
     "test:compare": "npm run build && node --env-file-if-exists=.env dist/scripts/run.js compare",
-    "report": "npm run build && node dist/scripts/report.js"
+    "report": "npm run build && node dist/scripts/report.js",
+    "mock:test-data": "npm run build && node dist/scripts/test-data-api.js",
+    "test:rest": "npm run build && node --env-file-if-exists=.env dist/scripts/run.js rest",
+    "test:rest:mock": "npm run build && node dist/scripts/rest-mock.js"
   },
   "dependencies": {
     "promptfoo": "0.127.0"
