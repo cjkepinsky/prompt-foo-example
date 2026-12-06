@@ -1,7 +1,7 @@
-import { chat, settings } from './ollama.js';
+import { chat, settings } from './ollama.ts';
 import { type ApiProvider, type ProviderResponse } from 'promptfoo';
-import { retrieve } from '../retrieval/retriever.js';
-import { type ChatMessage } from '../types/index.js';
+import { retrieve } from '../retrieval/retriever.ts';
+import { type ChatMessage } from '../types/index.ts';
 
 const marker = '<<<CUSTOMER>>>';
 

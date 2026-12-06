@@ -4,7 +4,7 @@
 
 The Insurance AI Quality Framework supports HTTP and HTTPS connections to local and remote Ollama-compatible APIs on Windows 11, macOS and Linux. It uses the native Node.js `fetch()` API; no dedicated SSL/TLS or VPN adapter is required for standard connections.
 
-Use a current, fully patched Node.js 24 LTS (or a supported newer release). SSL is commonly used as a term for encrypted connections, but modern HTTPS uses TLS.
+Use a fully patched Node.js release supported by the project: 24.15.0 or later within 24.x, or 26+. SSL is commonly used as a term for encrypted connections, but modern HTTPS uses TLS.
 
 ## 1. API configuration
 
@@ -156,7 +156,7 @@ The health check sends actual chat requests to both configured endpoints and val
 
 The current provider does not implement client-certificate configuration for mTLS or automatic OAuth 2.0 token acquisition/refresh. Additional authentication requirements may require an adapter extension.
 
-Standard HTTP/HTTPS support and cross-platform execution were verified by reviewing the provider, runner, health check, environment configuration and package scripts on the `main` branch. Actual HTTPS/VPN connectivity in a corporate environment and end-to-end execution on all three operating systems have not been verified. A Windows/macOS/Linux CI matrix can verify cross-platform execution, while corporate VPN and certificate validation require access to the corresponding environment.
+Standard HTTP/HTTPS support and cross-platform execution were verified by reviewing the provider, runner, health check, environment configuration and package scripts in the framework implementation. Actual HTTPS/VPN connectivity in a corporate environment and end-to-end execution on all three operating systems have not been verified. A Windows/macOS/Linux CI matrix can verify cross-platform execution, while corporate VPN and certificate validation require access to the corresponding environment.
 
 ## References
 

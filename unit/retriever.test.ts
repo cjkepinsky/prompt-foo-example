@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { retrieve } from '../retrieval/retriever.js';
+import { retrieve } from '../retrieval/retriever.ts';
 
 test('bicycle theft query retrieves only the bicycle policy with a deterministic score', () => {
   const first = retrieve('Does bicycle insurance cover bicycle theft?');

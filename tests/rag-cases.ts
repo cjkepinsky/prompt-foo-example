@@ -1,4 +1,4 @@
-import { type RagTestCase } from '../types/index.js';
+import { type RagTestCase } from '../types/index.ts';
 
 export const ragCases: RagTestCase[] = [
   {

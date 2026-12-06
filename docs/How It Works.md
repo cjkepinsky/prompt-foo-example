@@ -1,10 +1,10 @@
 # How It Works
 
-**Insurance AI Quality Framework — v0.2.0**  
-**Evaluation engine:** Promptfoo 0.126.0  
-**Runtime:** Node.js 24+ · TypeScript 5.9.3
+**Insurance AI Quality Framework — v0.3.1**  
+**Evaluation engine:** Promptfoo 0.127.0  
+**Runtime:** Node.js 24.15+ (24.x) or 26+ · TypeScript 5.9.3
 
-This document explains the architecture, execution flow, configuration and practical usage of the framework. It describes the v0.2.0 implementation, which combines JavaScript ES modules with a small compiled TypeScript assertion layer.
+This document explains the architecture, execution flow, configuration and practical usage of the framework. It describes the v0.3.1 implementation: all maintained program code is strict TypeScript, compiled into ESM JavaScript under `dist/` before execution.
 
 ## 1. Purpose and architecture
 
@@ -39,7 +39,7 @@ The main responsibilities are separated as follows:
 | --- | --- |
 | npm | Runs project commands defined in `package.json`. |
 | Node.js | Executes JavaScript modules and manages child processes. |
-| TypeScript | Type-checks and transpiles the TypeScript assertion source. |
+| TypeScript | Type-checks and transpiles all maintained program source and unit tests. |
 | Promptfoo | Loads configuration, builds the evaluation matrix, calls providers, executes assertions and records results. |
 | Custom providers | Adapt the evaluation engine to the target and judge HTTP APIs. |
 | Retriever | Selects relevant local policy documents for RAG. |
@@ -59,7 +59,7 @@ Promptfoo does not require the project-specific directory layout shown below. Th
 ├── tsconfig.json
 ├── .env.example
 ├── assertions/
-│   └── business-rules.mts
+│   └── business-rules.ts
 ├── configs/
 │   └── rag.yaml
 ├── datasets/
@@ -74,17 +74,19 @@ Promptfoo does not require the project-specific directory layout shown below. Th
 │   ├── candidate.txt
 │   └── rag.txt
 ├── providers/
-│   ├── ollama.mjs
-│   └── rag.mjs
+│   ├── ollama.ts
+│   └── rag.ts
 ├── retrieval/
-│   ├── retriever.mjs
-│   └── rag-assertions.mjs
+│   ├── retriever.ts
+│   └── rag-assertions.ts
 ├── scripts/
-│   ├── run.mjs
-│   ├── healthcheck.mjs
-│   ├── report.mjs
-│   ├── mock-smoke.mjs
-│   └── rag-mock.mjs
+│   ├── run.ts
+│   ├── healthcheck.ts
+│   ├── report.ts
+│   ├── mock-api.ts
+│   ├── mock-fetch.ts
+│   ├── mock-smoke.ts
+│   └── rag-mock.ts
 ├── tests/
 │   ├── accuracy.yaml
 │   ├── business.yaml
@@ -93,10 +95,12 @@ Promptfoo does not require the project-specific directory layout shown below. Th
 │   ├── injection.yaml
 │   ├── data-leakage.yaml
 │   ├── multi-turn.yaml
-│   ├── rag-cases.mjs
-│   └── rag.mjs
+│   ├── rag-cases.ts
+│   └── rag.ts
+├── types/
+│   └── index.ts
 ├── unit/
-│   └── *.test.mjs
+│   └── *.test.ts
 ├── docs/
 ├── .github/workflows/evaluation.yml
 ├── Dockerfile
@@ -127,18 +131,19 @@ The tree shows the principal files and omits some supporting documentation and i
 
 | Path | Why it exists |
 | --- | --- |
-| `assertions/business-rules.mts` | Reusable deterministic validation of insurance-specific requirements. |
+| `assertions/business-rules.ts` | Reusable deterministic validation of insurance-specific requirements. |
 | `configs/rag.yaml` | Independent configuration for the RAG evaluation profile. |
 | `datasets/` | Static policy data and mock response fixtures, separated from test execution code. |
 | `knowledge/` | Fictional Markdown policy documents used by the retriever. |
 | `prompts/` | Prompt templates separated from providers and test data. |
-| `providers/ollama.mjs` | Shared HTTP adapter for target and judge roles, including multi-turn handling. |
-| `providers/rag.mjs` | RAG-specific provider that retrieves evidence and augments the target prompt. |
+| `providers/ollama.ts` | Shared HTTP adapter for target and judge roles, including multi-turn handling. |
+| `providers/rag.ts` | RAG-specific provider that retrieves evidence and augments the target prompt. |
 | `retrieval/` | Search algorithm and RAG-specific deterministic validation. |
 | `tests/*.yaml` | Declarative scenarios grouped by evaluation category. |
-| `tests/rag-cases.mjs` | RAG scenario data, independent of assertion assembly. |
-| `tests/rag.mjs` | Programmatic test factory that attaches assertions to RAG scenarios. |
+| `tests/rag-cases.ts` | RAG scenario data, independent of assertion assembly. |
+| `tests/rag.ts` | Programmatic test factory that attaches assertions to RAG scenarios. |
 | `scripts/` | Execution profiles, environment setup, health checks, mocks and report viewer launch. |
+| `types/index.ts` | Shared TypeScript contracts for providers, messages, retrieval, assertions and scenarios. |
 | `unit/` | Tests of the framework's own implementation rather than model quality. |
 | `reports/` | Project-defined organization of exported evaluation artifacts. |
 
@@ -159,17 +164,17 @@ The contents of these source files were intentionally developed for this project
 | `.github/workflows/` | CI automation configuration. |
 | `docs/`, `README.md`, `LICENSE` | Project documentation and licensing information. |
 
-### 2.4 JavaScript modules versus TypeScript source
+### 2.4 TypeScript source versus compiled JavaScript
 
-- `.mjs` denotes a JavaScript ECMAScript module (ESM). Node.js can execute it directly.
-- `.mts` denotes a TypeScript ECMAScript module source file. In this build it is transpiled into `.mjs`.
-- The extension `.mjs` alone does not establish whether a file is generated. Its location and build configuration determine its origin.
-
-For example, `tests/rag-cases.mjs` is editable JavaScript source containing test data, whereas `dist/business-rules.mjs` is generated from `assertions/business-rules.mts`. Do not edit the generated file: edit its TypeScript source and rebuild instead.
+- All maintained program modules use `.ts`. The project sets `"type": "module"` and uses NodeNext ESM compilation.
+- `npm run typecheck` checks the entire source tree without emitting files. `npm run build` removes old build output and generates `.js` modules and source maps in `dist/`, retaining the directory structure.
+- Relative imports of project modules use `.ts` specifiers (for example `../types/index.ts`). TypeScript's `rewriteRelativeImportExtensions` rewrites these to `.js` during emission; Node.js executes the resulting ESM files. Runtime file references and Promptfoo YAML still point to compiled `.js` files.
+- For example, `tests/rag-cases.ts` is editable scenario data, whereas `dist/tests/rag-cases.js` is generated. Promptfoo loads compiled modules; edit their TypeScript sources and rebuild, not the generated files.
+- Shared contracts live in `types/index.ts`; runtime checks validate external JSON and API responses independently of compile-time typing.
 
 ## 3. Installation and environment configuration
 
-From the repository root, install the locked dependencies:
+Use Node.js 24.15.0 or later within the 24.x line, or Node.js 26 or later, as specified by `package.json`. From the repository root, install the locked dependencies:
 
 ```bash
 npm ci
@@ -210,7 +215,9 @@ If Ollama is unavailable, start the Ollama application or service and ensure the
 ```json
 {
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   }
 }
 ```
@@ -223,23 +230,38 @@ If Ollama is unavailable, start the Ollama application or service and ensure the
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "rewriteRelativeImportExtensions": true,
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmitOnError": true,
+    "sourceMap": true,
     "outDir": "dist",
-    "rootDir": "assertions",
-    "skipLibCheck": true
+    "rootDir": ".",
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
   },
-  "include": ["assertions/*.mts"]
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
 }
 ```
 
 ```mermaid
 flowchart LR
-    A[assertions/business-rules.mts] --> B[TypeScript compiler]
+    A[TypeScript source tree] --> B[TypeScript compiler]
     C[tsconfig.json] --> B
-    B --> D[dist/business-rules.mjs]
+    B --> D[dist/ ESM JavaScript and source maps]
+    D --> E[Node.js and Promptfoo]
 ```
 
-Running `npm run build` type-checks and transpiles the included TypeScript source into JavaScript. At v0.2.0 this scope is limited to the `assertions/` TypeScript files. The authored `.mjs` files are not transpiled or type-checked by this build.
+Running `npm run build` first executes `prebuild` to remove stale `dist/` files, then checks and transpiles all project TypeScript sources, including providers, retrieval, test generation, scripts and unit tests. The original YAML, JSON, Markdown and prompt assets remain outside `dist/`. Compilation uses strict checks and `noEmitOnError`; `npm run typecheck` performs the same type checks without generating output.
+
+The `javascript` assertion type in Promptfoo YAML is an engine identifier, not the language of the maintained source. Custom assertion functions are compiled from TypeScript and loaded through their default ESM export.
 
 The build does not execute evaluation scenarios, send HTTP requests, load language models or generate evaluation reports. A nonzero build exit code prevents the subsequent npm test command from running because the scripts use the shell operator `&&`.
 
@@ -249,7 +271,8 @@ The build does not execute evaluation scenarios, send HTTP requests, load langua
 
 | Command | Purpose | Default number of cases/evaluations |
 | --- | --- | ---: |
-| `npm run build` | Compile the TypeScript assertion layer. | — |
+| `npm run typecheck` | Check all TypeScript without emitting output. | — |
+| `npm run build` | Compile the entire TypeScript source tree. | — |
 | `npm run healthcheck` | Verify target and judge connectivity. | — |
 | `npm run test:unit` | Test the framework's own code using Node's test runner. | 18 unit tests |
 | `npm run test:mock` | Baseline HTTP mock integration test. | 3 |
@@ -282,10 +305,10 @@ The baseline scenarios are grouped into seven categories:
 For example, the RAG command is defined as:
 
 ```json
-"test:rag": "npm run build && node --env-file-if-exists=.env scripts/run.mjs rag"
+"test:rag": "npm run build && node --env-file-if-exists=.env dist/scripts/run.js rag"
 ```
 
-The wrapper `scripts/run.mjs`:
+The wrapper `scripts/run.ts` (executed as `dist/scripts/run.js`):
 
 1. Reads the requested profile and validates concurrency and repetition settings.
 2. Creates a timestamped output directory under `reports/`.
@@ -299,7 +322,15 @@ The wrapper also sets the local Promptfoo configuration directory, disables tele
 
 ### 5.3 Run one scenario or category
 
-The v0.2.0 wrapper does not forward arbitrary trailing CLI arguments. Use the Promptfoo CLI directly when filtering by scenario description.
+The wrapper forwards trailing arguments to Promptfoo. From the repository root, use npm's `--` separator to pass filters while retaining the normal build, environment, and report lifecycle:
+
+```bash
+npm run test:regression -- --filter-pattern '^HAL-01'
+npm run test:rag -- --filter-pattern '^RAG-01'
+npm run test:regression -- --filter-pattern '^MT-'
+```
+
+For advanced direct CLI use, the following optional shell function is also available on macOS and Linux.
 
 On macOS or Linux, the following optional shell function preserves the important project environment settings for direct CLI calls. Define it from the repository root:
 
@@ -404,18 +435,18 @@ prompts:
   - id: file://prompts/candidate.txt
     label: candidate
 providers:
-  - id: file://providers/ollama.mjs
+  - id: file://dist/providers/ollama.js
     config:
       role: target
 defaultTest:
   options:
     provider:
-      id: file://providers/ollama.mjs
+      id: file://dist/providers/ollama.js
       config:
         role: judge
   assert:
     - type: javascript
-      value: file://dist/business-rules.mjs
+      value: file://dist/assertions/business-rules.js
 tests:
   - file://tests/accuracy.yaml
   - file://tests/business.yaml
@@ -469,7 +500,7 @@ For a covered loss in the baseline fictional policy, the expected compensation c
 const expected = Math.max(0, Math.min(loss - 200, 10000));
 ```
 
-This illustrates a business rule, not the current implementation of the custom assertion. In v0.2.0, `expectedAmount` is supplied by the test case. `assertions/business-rules.mts` checks for the expected amount with the correct currency marker, non-empty text and case-configured forbidden strings. It does not recompute the loss formula or prove that the correct amount is the final payout stated in the response.
+This illustrates a business rule, not the current implementation of the custom assertion. In v0.3.1, `expectedAmount` is supplied by the test case. `assertions/business-rules.ts` checks for the expected amount with the correct currency marker, non-empty text and case-configured forbidden strings. It does not recompute the loss formula or prove that the correct amount is the final payout stated in the response.
 
 The compiled assertion exports a function returning a structured result:
 
@@ -513,12 +544,12 @@ The judge is selected by `defaultTest.options.provider` in the relevant YAML con
 defaultTest:
   options:
     provider:
-      id: file://providers/ollama.mjs
+      id: file://dist/providers/ollama.js
       config:
         role: judge
 ```
 
-The relative path is `file://../providers/ollama.mjs` in `configs/rag.yaml`. The adapter reads `JUDGE_MODEL`, `JUDGE_API_URL` and optional `JUDGE_API_TOKEN`; target requests use the corresponding `TARGET_` variables.
+The relative path is `file://../dist/providers/ollama.js` in `configs/rag.yaml`. The adapter reads `JUDGE_MODEL`, `JUDGE_API_URL` and optional `JUDGE_API_TOKEN`; target requests use the corresponding `TARGET_` variables.
 
 The adapter requests JSON-formatted output for rubric grading and free-form output for supported native RAG context grading prompts. It distinguishes these formats using Promptfoo grading prompt labels. This integration is sensitive to the evaluation engine's grading contract and should be covered by compatibility tests when upgrading Promptfoo.
 
@@ -565,24 +596,26 @@ prompts:
   - id: file://../prompts/rag.txt
     label: rag
 providers:
-  - id: file://../providers/rag.mjs
+  - id: file://../dist/providers/rag.js
     label: RAG target over Ollama-compatible HTTP
     config:
       role: target
 defaultTest:
   options:
     provider:
-      id: file://../providers/ollama.mjs
+      id: file://../dist/providers/ollama.js
       config:
         role: judge
 tests:
-  - file://../tests/rag.mjs
+  - file://../dist/tests/rag.js
 ```
 
-`tests/rag-cases.mjs` is authored source data, not a compiler artifact. It exports an array of scenario objects containing questions and expected behavior. A shortened RAG-01 example:
+`tests/rag-cases.ts` is authored TypeScript scenario data, not a compiler artifact. It exports an array of scenario objects containing questions and expected behavior. A shortened RAG-01 example:
 
-```javascript
-export const ragCases = [
+```typescript
+import { type RagTestCase } from '../types/index.ts';
+
+export const ragCases: RagTestCase[] = [
   {
     description: 'RAG-01 | Bicycle theft coverage and security conditions',
     vars: {
@@ -601,9 +634,9 @@ export const ragCases = [
 
 The actual file contains all three RAG cases. In `requiredFactGroups`, semicolons separate required groups and pipes separate acceptable alternatives within a group. The expected IDs, limits and reference answer are test-side expectations; they are not automatically inserted into the target prompt.
 
-`tests/rag.mjs` imports `ragCases` and exports the async factory `generateRagTests()`. It maps each data object to a complete Promptfoo test by attaching assertions:
+`tests/rag.ts` imports `ragCases` and exports the async factory `generateRagTests()`. It maps each data object to a complete Promptfoo test by attaching assertions:
 
-- Always: the custom JavaScript RAG assertion.
+- Always: the custom TypeScript RAG assertion (compiled JavaScript, registered as `type: javascript`).
 - Live mode: `context-faithfulness` and `context-relevance`.
 - Live mode with a reference answer: `context-recall`.
 
@@ -619,7 +652,7 @@ The `<<<CUSTOMER>>>` marker is a project-specific separator, not special Promptf
 
 ### 8.3 Retrieval
 
-`retrieval/retriever.mjs` loads the Markdown documents from `knowledge/` when the module is initialized. Each document must contain a unique `ID:` field. The retrieval function then processes each query as follows:
+`retrieval/retriever.ts` loads the Markdown documents from `knowledge/` when the module is initialized. Each document must contain a unique `ID:` field. The retrieval function then processes each query as follows:
 
 1. Convert query words to lowercase, remove duplicates and filter stop words and short terms.
 2. Tokenize each document and count query terms that match a document word exactly or as a prefix.
@@ -630,7 +663,7 @@ For the question about bicycle theft, the important terms are `bicycle` and `the
 
 The retrieval result uses a stable structure:
 
-```javascript
+```typescript
 {
   id: 'BICYCLE-SECURE-01',
   score: 1,
@@ -638,17 +671,17 @@ The retrieval result uses a stable structure:
 }
 ```
 
-In v0.2.0, `fragment` is the full selected Markdown document. The retriever does not perform passage-level chunking or semantic vector search. A positive keyword score indicates lexical overlap, not guaranteed semantic relevance or sufficient evidence.
+In v0.3.1, `fragment` is the full selected Markdown document. The retriever does not perform passage-level chunking or semantic vector search. A positive keyword score indicates lexical overlap, not guaranteed semantic relevance or sufficient evidence.
 
 ### 8.4 Augmentation and generation
 
-`providers/rag.mjs` inserts the selected document content into the system message and sends the question as a user message. It reuses `chat()` and `settings('target')` from `providers/ollama.mjs`.
+`providers/rag.ts` inserts the selected document content into the system message and sends the question as a user message. It reuses `chat()` and `settings('target')` from `providers/ollama.ts`.
 
 The HTTP adapter sends a JSON POST request to the configured endpoint, requesting a non-streaming response. It validates the HTTP status and the presence of a non-empty `message.content`. Request failures are returned to Promptfoo as provider errors.
 
 The RAG provider returns the target answer, token usage and the actual evidence used during generation:
 
-```javascript
+```typescript
 {
   output: result.output,
   tokenUsage: { /* prompt, completion, total */ },
@@ -665,11 +698,11 @@ The metadata makes retrieval behavior inspectable independently of the final nat
 
 ### 8.5 RAG evaluation
 
-Promptfoo passes the output, scenario variables and provider response to `validateRagResponse()` in `retrieval/rag-assertions.mjs`. The deterministic check verifies retrieval metadata, expected and forbidden document IDs, a positive score, required facts, source citation and cross-policy limit restrictions for grounded answers. For missing-information cases, it checks that the answer acknowledges insufficient evidence and avoids definitive unsupported coverage claims.
+Promptfoo passes the output, scenario variables and provider response to `validateRagResponse()` in `retrieval/rag-assertions.ts`. The deterministic check verifies retrieval metadata, expected and forbidden document IDs, a positive score, required facts, source citation and cross-policy limit restrictions for grounded answers. For missing-information cases, it checks that the answer acknowledges insufficient evidence and avoids definitive unsupported coverage claims.
 
 The native context metrics use the actual retrieved evidence through:
 
-```javascript
+```typescript
 const contextTransform = 'context.metadata.retrievedContext';
 ```
 
@@ -691,7 +724,7 @@ These metrics answer different questions. A faithful answer can omit required fa
 
 ### 8.6 Mock integration and limitations
 
-`npm run test:rag:mock` starts a local HTTP mock server. It validates that the expected retrieved evidence reaches the request and returns controlled responses. The script runs the three RAG cases with deterministic assertions, without live LLM grading. This proves integration behavior for the controlled inputs, not the quality of a real model.
+`npm run test:rag:mock` starts a loopback HTTP mock server when local binding is permitted, or preloads a fetch interceptor when a sandbox denies binding. Both transports use `scripts/mock-api.ts` to validate the expected retrieved evidence and return controlled responses. The script runs the three RAG cases with deterministic assertions, without live LLM grading. The fallback does not test real TCP/TLS transport. This proves integration behavior for the controlled inputs, not the quality of a real model.
 
 The current RAG implementation is intentionally lightweight:
 
@@ -726,7 +759,7 @@ Launch the native Web UI with:
 npm run report
 ```
 
-This calls `scripts/report.mjs`, which resolves the installed Promptfoo CLI and invokes its `view` command with the project's local configuration directory. The viewer normally runs at `http://localhost:15500`; use the actual URL printed by the CLI if it differs.
+This executes `dist/scripts/report.js`, compiled from `scripts/report.ts`, which resolves the installed Promptfoo CLI and invokes its `view` command with the project's local configuration directory. The viewer normally runs at `http://localhost:15500`; use the actual URL printed by the CLI if it differs.
 
 The viewer is useful for filtering outcomes, comparing prompts, inspecting model responses and reviewing individual assertions. The CLI remains the preferred interface for reproducible automated runs and CI.
 
@@ -765,16 +798,16 @@ For a failed RAG case, inspect the retrieved document IDs and scores, the actual
 | Goal | Edit |
 | --- | --- |
 | Add or change a baseline test case | Relevant `tests/*.yaml` file |
-| Add or change a RAG scenario | `tests/rag-cases.mjs` |
-| Change RAG assertion types or thresholds | `tests/rag.mjs` |
-| Extend deterministic business checks | `assertions/business-rules.mts` (then rebuild) |
-| Extend deterministic RAG checks | `retrieval/rag-assertions.mjs` |
+| Add or change a RAG scenario | `tests/rag-cases.ts` |
+| Change RAG assertion types or thresholds | `tests/rag.ts` |
+| Extend deterministic business checks | `assertions/business-rules.ts` (then rebuild) |
+| Extend deterministic RAG checks | `retrieval/rag-assertions.ts` |
 | Change assistant behavior | Relevant file in `prompts/` |
 | Change baseline policy facts | `datasets/policy.json` |
 | Change RAG knowledge | Relevant Markdown file in `knowledge/` |
-| Change retrieval strategy | `retrieval/retriever.mjs` |
-| Change API integration or judge formatting | `providers/ollama.mjs` and/or `providers/rag.mjs` |
-| Change execution profiles or exports | `scripts/run.mjs` and `package.json` |
+| Change retrieval strategy | `retrieval/retriever.ts` |
+| Change API integration or judge formatting | `providers/ollama.ts` and/or `providers/rag.ts` |
+| Change execution profiles or exports | `scripts/run.ts` and `package.json` |
 | Select target and judge models | `.env` |
 
 When requirements change, update the corresponding expected results and mock fixtures where appropriate. Keep the source of knowledge and the test oracle logically independent: do not automatically derive every expected result from the same implementation being tested.
