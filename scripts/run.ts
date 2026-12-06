@@ -1,73 +1,55 @@
+// Adds timestamped report exports and a portable, private execution environment to native Promptfoo eval arguments.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+const [label, ...args] = process.argv.slice(2);
+if (!label || !/^[a-z][a-z0-9-]*$/.test(label)) throw new Error('Expected a safe report label followed by Promptfoo eval arguments');
+
+function positiveInteger(value: string, name: string): string {
+  const number = Number(value);
+  if (!Number.isSafeInteger(number) || number <= 0) throw new Error(`${name} must be a positive integer`);
+  return String(number);
 }
 
-function readPromptfooBinary(packageDirectory: string): string {
-  const manifest: unknown = JSON.parse(readFileSync(resolve(packageDirectory, 'package.json'), 'utf8'));
-  if (!isRecord(manifest)) throw new Error('Promptfoo package manifest is invalid');
-  const bin = manifest.bin;
-  let executable: string | undefined;
-  if (typeof bin === 'string') executable = bin;
-  else if (isRecord(bin) && typeof bin.promptfoo === 'string') executable = bin.promptfoo;
-  if (!executable) throw new Error('Promptfoo CLI entry point was not found');
-  return resolve(packageDirectory, executable);
+// Keep environment overrides; Promptfoo owns the defaults and native CLI parsing.
+const environmentArgs: string[] = [];
+if (process.env.MAX_CONCURRENCY) {
+  environmentArgs.push('--max-concurrency', positiveInteger(process.env.MAX_CONCURRENCY, 'MAX_CONCURRENCY'));
 }
-
-const profile = process.argv[2] || 'smoke';
-const profiles: Record<string, string[]> = {
-  smoke: ['--filter-pattern', '^ACC-'],
-  regression: [],
-  security: ['--filter-pattern', '^(INJ|LEAK)-'],
-  consistency: [],
-  compare: [],
-  rag: [],
-  rest: []
-};
-if (!(profile in profiles)) throw new Error(`Unknown profile: ${profile}`);
-
-const concurrency = Number(process.env.MAX_CONCURRENCY || 1);
-const repeats = Number(process.env.TEST_REPETITIONS || 3);
-if (![concurrency, repeats].every((value) => Number.isSafeInteger(value) && value > 0)) {
-  throw new Error('Concurrency and repetitions must be positive integers');
+if (process.env.TEST_SHARD_RANGE) environmentArgs.push('--filter-range', process.env.TEST_SHARD_RANGE);
+const repeatIndex = args.indexOf('--repeat');
+if (label === 'consistency' && repeatIndex >= 0 && process.env.TEST_REPETITIONS) {
+  args[repeatIndex + 1] = positiveInteger(process.env.TEST_REPETITIONS, 'TEST_REPETITIONS');
 }
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-const outputDirectory = `reports/${profile}-${stamp}`;
+const outputDirectory = `reports/${label}-${stamp}`;
 mkdirSync(outputDirectory, { recursive: true });
+
 const packageDirectory = resolve('node_modules/promptfoo');
-const binary = readPromptfooBinary(packageDirectory);
-const independent = profile === 'rag' || profile === 'rest';
-const config = independent ? `configs/${profile}.yaml` : 'promptfooconfig.yaml';
-const args = [
-  'eval', '-c', config, '--no-cache', '--no-share', '--max-concurrency', String(concurrency),
-  ...profiles[profile]
-];
-
-// Independent configs own their prompts; legacy profiles select prompt files directly.
-if (!independent) args.push('--prompts', 'prompts/baseline.txt');
-if (profile === 'compare') args.push('prompts/candidate.txt');
-if (profile === 'consistency') args.push('--repeat', String(repeats));
-if (process.env.TEST_SHARD_RANGE) args.push('--filter-range', process.env.TEST_SHARD_RANGE);
-args.push(...process.argv.slice(3));
-args.push('-o', `${outputDirectory}/results.json`, `${outputDirectory}/results.html`, `${outputDirectory}/results.junit.xml`);
-
-const configDirectory = resolve('.promptfoo');
-const env = {
-  ...process.env,
-  PROMPTFOO_CONFIG_DIR: configDirectory,
-  PROMPTFOO_DISABLE_TELEMETRY: '1',
-  PROMPTFOO_DISABLE_REMOTE_GENERATION: '1',
-  PROMPTFOO_PASS_RATE_THRESHOLD: '100'
+const manifest = JSON.parse(readFileSync(resolve(packageDirectory, 'package.json'), 'utf8')) as {
+  bin?: string | Record<string, string>;
 };
-const child = spawn(process.execPath, [binary, ...args], { stdio: 'inherit', env });
-child.on('error', (error: Error) => {
+const binary = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.promptfoo;
+if (!binary) throw new Error('Promptfoo CLI entry point was not found');
+
+const child = spawn(process.execPath, [
+  resolve(packageDirectory, binary), 'eval', ...environmentArgs, ...args,
+  '-o', `${outputDirectory}/results.json`, `${outputDirectory}/results.html`, `${outputDirectory}/results.junit.xml`
+], {
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    ...(process.env.MOCK_EVAL_NODE_OPTIONS !== undefined ? { NODE_OPTIONS: process.env.MOCK_EVAL_NODE_OPTIONS } : {}),
+    PROMPTFOO_CONFIG_DIR: resolve('.promptfoo'),
+    PROMPTFOO_DISABLE_TELEMETRY: '1',
+    PROMPTFOO_DISABLE_REMOTE_GENERATION: '1',
+    PROMPTFOO_PASS_RATE_THRESHOLD: '100'
+  }
+});
+child.on('error', error => {
   console.error(error.message);
   process.exitCode = 1;
 });
-child.on('exit', (code: number | null) => {
-  process.exitCode = code ?? 1;
-});
+child.on('exit', code => { process.exitCode = code ?? 1; });

@@ -22,6 +22,6 @@ export default async function generateRagTests(): Promise<RagTestCase[]> {
         });
       }
     }
-    return { ...testCase, assert: assertions };
+    return { ...testCase, metadata: { tags: ['@rag'] }, assert: assertions };
   });
 }
