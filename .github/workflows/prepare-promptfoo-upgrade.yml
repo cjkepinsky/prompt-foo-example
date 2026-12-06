@@ -33,6 +33,7 @@ jobs:
           };
           fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
           JS
+          rm package-lock.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact @types/node@24
       - run: npm ci --no-audit --no-fund
       - run: npm ls promptfoo cross-spawn ws --all
