@@ -6,3 +6,6 @@ dist/
 reports/
 .promptfoo/
 *.log
+/.idea/
+.DS_Store
+Promptfoo.key
