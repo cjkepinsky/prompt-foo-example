@@ -1,0 +1,72 @@
+name: Prepare Promptfoo 0.127.0 upgrade
+on:
+  push:
+    branches:
+      - feature/promptfoo-upgrade-v0.3.1
+    paths:
+      - '.github/workflows/prepare-promptfoo-upgrade.yml'
+permissions:
+  contents: read
+jobs:
+  resolve-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve patched dependencies
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          p.version = '0.3.1';
+          p.engines.node = '^24.15.0 || >=26';
+          p.dependencies.promptfoo = '0.127.0';
+          p.overrides = {
+            ...p.overrides,
+            '@opencode-ai/sdk': { 'cross-spawn': '7.1.2' },
+            'engine.io-client': { ws: '8.23.1' }
+          };
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          JS
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact @types/node@24
+      - run: npm ci --no-audit --no-fund
+      - run: npm ls promptfoo cross-spawn ws --all
+      - run: npm audit --audit-level=low
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:mock
+      - run: npm run test:rag:mock
+      - run: docker compose config --quiet
+      - run: docker build --tag insurance-ai-quality-framework:test .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-upgrade
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
+  publish-verified-dependencies:
+    needs: resolve-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-upgrade
+      - name: Commit only validated dependency manifests to the feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package.json package-lock.json
+          git commit -m "Upgrade Promptfoo to 0.127.0 and patch npm vulnerabilities"
+          git push origin HEAD:refs/heads/feature/promptfoo-upgrade-v0.3.1
