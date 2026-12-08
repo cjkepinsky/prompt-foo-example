@@ -39,6 +39,7 @@ export default async function generateRestTests() {
 
   return data.map(item => ({
     description: item.id,
+    metadata: { tags: ['@rest'] },
     vars: { question: item.question },
     assert: [
       { type: 'icontains', value: item.expected, metric: 'Correctness' },

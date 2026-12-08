@@ -53,6 +53,7 @@ export interface RagScenarioVars {
 
 export interface RagTestCase {
   description: string;
+  metadata?: { tags: string[] };
   vars: RagScenarioVars;
   assert?: RagAssertion[];
 }

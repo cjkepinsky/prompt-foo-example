@@ -1,6 +1,11 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 description: Fictional insurance external REST test data evaluation
 sharing: false
+commandLineOptions:
+  maxConcurrency: 1
+  cache: false
+  share: false
+  write: true
 prompts:
   - id: file://../prompts/baseline.txt
     label: baseline

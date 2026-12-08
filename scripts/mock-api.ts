@@ -1,3 +1,4 @@
+// Implements a deterministic Ollama-compatible mock that validates requests and RAG evidence without a live model.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';

@@ -82,11 +82,10 @@ Promptfoo does not require the project-specific directory layout shown below. Th
 ├── scripts/
 │   ├── run.ts
 │   ├── healthcheck.ts
-│   ├── report.ts
 │   ├── mock-api.ts
 │   ├── mock-fetch.ts
-│   ├── mock-smoke.ts
-│   └── rag-mock.ts
+│   ├── mock-integration.ts
+│   └── test-data-api.ts
 ├── tests/
 │   ├── accuracy.yaml
 │   ├── business.yaml
@@ -96,7 +95,8 @@ Promptfoo does not require the project-specific directory layout shown below. Th
 │   ├── data-leakage.yaml
 │   ├── multi-turn.yaml
 │   ├── rag-cases.ts
-│   └── rag.ts
+│   ├── rag.ts
+│   └── rest-api.ts
 ├── types/
 │   └── index.ts
 ├── unit/
@@ -142,7 +142,7 @@ The tree shows the principal files and omits some supporting documentation and i
 | `tests/*.yaml` | Declarative scenarios grouped by evaluation category. |
 | `tests/rag-cases.ts` | RAG scenario data, independent of assertion assembly. |
 | `tests/rag.ts` | Programmatic test factory that attaches assertions to RAG scenarios. |
-| `scripts/` | Execution profiles, environment setup, health checks, mocks and report viewer launch. |
+| `scripts/` | Timestamped report exports, environment setup, health checks and shared mock integration. |
 | `types/index.ts` | Shared TypeScript contracts for providers, messages, retrieval, assertions and scenarios. |
 | `unit/` | Tests of the framework's own implementation rather than model quality. |
 | `reports/` | Project-defined organization of exported evaluation artifacts. |
@@ -178,6 +178,7 @@ Use Node.js 24.15.0 or later within the 24.x line, or Node.js 26 or later, as sp
 
 ```bash
 npm ci
+npm run build
 ```
 
 Create a local `.env` from `.env.example` if custom settings are required. The default configuration uses a locally running Ollama instance and the same model for both roles:
@@ -191,8 +192,6 @@ JUDGE_MODEL=qwen3.5:4b-q4_K_M
 JUDGE_API_URL=http://127.0.0.1:11434/api/chat
 
 REQUEST_TIMEOUT_MS=120000
-MAX_CONCURRENCY=1
-TEST_REPETITIONS=3
 ```
 
 Optional `TARGET_API_TOKEN` and `JUDGE_API_TOKEN` values are sent as bearer authorization tokens when configured. The endpoints must implement the Ollama-compatible request and response format used by the adapter. Changing the URL alone does not make an arbitrary API compatible.
@@ -305,29 +304,27 @@ The baseline scenarios are grouped into seven categories:
 For example, the RAG command is defined as:
 
 ```json
-"test:rag": "npm run build && node --env-file-if-exists=.env dist/scripts/run.js rag"
+"test:rag": "node --env-file=.env.promptfoo --env-file-if-exists=.env dist/scripts/run.js rag -c configs/rag.yaml"
 ```
 
 The wrapper `scripts/run.ts` (executed as `dist/scripts/run.js`):
 
-1. Reads the requested profile and validates concurrency and repetition settings.
-2. Creates a timestamped output directory under `reports/`.
-3. Resolves the installed Promptfoo CLI from `node_modules/`.
-4. Selects `configs/rag.yaml` for RAG or `promptfooconfig.yaml` for baseline profiles.
-5. Constructs the CLI arguments: filters, selected prompts, repetitions, concurrency, disabled cache and sharing, and export paths.
-6. Launches Promptfoo in a child Node.js process via `spawn()` and passes the environment configuration.
-7. Propagates the child process exit code to the calling shell or CI job.
+1. Reads a report label and the native Promptfoo CLI arguments supplied by the npm profile.
+2. Creates a timestamped output directory under `reports/` and resolves the installed CLI.
+3. Launches Promptfoo with the native arguments and three export paths, then propagates its exit code.
 
-The wrapper also sets the local Promptfoo configuration directory, disables telemetry and remote generation, and sets a 100% pass-rate threshold for profile runs. A failed evaluation can therefore produce a nonzero exit code without representing an infrastructure error.
+The npm profiles own config selection, prompt selection and metadata filters. YAML owns common execution defaults.
+
+Node loads `.env.promptfoo` and optional `.env` before running the wrapper. The committed defaults set the local Promptfoo configuration directory, disable telemetry and remote generation, and set a 100% pass-rate threshold. A failed evaluation can therefore produce a nonzero exit code without representing an infrastructure error.
 
 ### 5.3 Run one scenario or category
 
-The wrapper forwards trailing arguments to Promptfoo. From the repository root, use npm's `--` separator to pass filters while retaining the normal build, environment, and report lifecycle:
+The wrapper forwards trailing arguments to Promptfoo. From the repository root, use npm's `--` separator to pass filters while retaining the normal environment and report lifecycle (build first):
 
 ```bash
 npm run test:regression -- --filter-pattern '^HAL-01'
 npm run test:rag -- --filter-pattern '^RAG-01'
-npm run test:regression -- --filter-pattern '^MT-'
+npm run test:regression -- --filter-metadata "tags=@multi-turn"
 ```
 
 For advanced direct CLI use, the following optional shell function is also available on macOS and Linux.
@@ -396,8 +393,8 @@ pf eval -c promptfooconfig.yaml \
 Adjust project profile settings temporarily:
 
 ```bash
-TEST_REPETITIONS=5 npm run test:consistency
-MAX_CONCURRENCY=2 npm run test:regression
+npm run test:consistency -- --repeat 5
+npm run test:regression -- --max-concurrency 2
 TARGET_TEMPERATURE=0.8 npm run test:regression
 ```
 
@@ -759,7 +756,7 @@ Launch the native Web UI with:
 npm run report
 ```
 
-This executes `dist/scripts/report.js`, compiled from `scripts/report.ts`, which resolves the installed Promptfoo CLI and invokes its `view` command with the project's local configuration directory. The viewer normally runs at `http://localhost:15500`; use the actual URL printed by the CLI if it differs.
+This executes the native `promptfoo view .promptfoo` command directly, without a TypeScript wrapper or build. The viewer normally runs at `http://localhost:15500`; use the actual URL printed by the CLI if it differs.
 
 The viewer is useful for filtering outcomes, comparing prompts, inspecting model responses and reviewing individual assertions. The CLI remains the preferred interface for reproducible automated runs and CI.
 
@@ -832,6 +829,7 @@ Unlike a typical imperative UI test, a Promptfoo evaluation declares inputs, pro
 
 ```bash
 npm ci
+npm run build
 npm run test:unit
 npm run test:mock
 npm run test:rag:mock

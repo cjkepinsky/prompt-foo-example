@@ -21,6 +21,7 @@ Requires Node.js 24.15.0 or later within 24.x, or Node.js 26+, npm, and a runnin
 ```sh
 npm ci
 npm run typecheck
+npm run build
 npm run test:unit
 cp .env.example .env
 ollama pull qwen3.5:4b-q4_K_M
@@ -34,7 +35,7 @@ On Windows PowerShell, use `Copy-Item .env.example .env`. If the server is remot
 
 The committed `package-lock.json` pins the complete dependency tree. Use `npm ci` for a clean, reproducible install and `npm audit` to review dependency advisories. Scoped npm overrides pin patched transitive `cross-spawn` and `ws` versions.
 
-Maintained program code is TypeScript. `npm run typecheck` checks the source without emitting files. `npm run build` clears and recreates `dist/`, and all evaluation commands execute those compiled ESM modules. Relative imports of local modules use `.ts`; the compiler rewrites these to `.js` when emitting ESM. Generated JavaScript is ignored by Git.
+Maintained program code is TypeScript. `npm run typecheck` checks the source without emitting files. `npm run build` clears and recreates `dist/`, and all evaluation commands execute those compiled ESM modules. Build once after installation or TypeScript changes; repeated evaluations reuse that build. Node loads `.env.promptfoo` (committed non-secret defaults) and the optional `.env` before the reporting wrapper starts. Relative imports of local modules use `.ts`; the compiler rewrites these to `.js` when emitting ESM. Generated JavaScript is ignored by Git.
 
 ## Evaluation profiles
 
@@ -56,7 +57,7 @@ Maintained program code is TypeScript. `npm run typecheck` checks the source wit
 
 Target evaluations are not identical to HTTP calls: multi-turn tests issue more than one target call and rubric assertions invoke a judge. Reports are written under `reports/<profile>-<timestamp>/`. A failed assertion produces a failed evaluation; CI preserves reports even on failure. Mock results verify wiring, not AI quality.
 
-To run one case, pass Promptfoo's filter after the profile command, for example `npm run test:regression -- --filter-pattern '^ACC-01'`. The profile's configured filters, repetition count, shard range and concurrency remain in effect.
+Profiles use native Promptfoo metadata filters. For example, `npm run test:regression -- --filter-metadata "tags=@multi-turn"` selects a category; `npm run test:regression -- --filter-pattern "^ACC-01"` selects one case by ID. The profile's configured filters and YAML defaults remain in effect; use native `--repeat`, `--filter-range` and `--max-concurrency` flags for overrides. RAG and REST have independent configs and tags (`@rag`, `@rest`). See [Execution and script responsibilities](docs/EXECUTION.md).
 
 ## Layout
 
@@ -72,7 +73,7 @@ tests/                     # Baseline suites and dynamic RAG / REST cases
 assertions/                # Reusable deterministic checks
 types/                     # Shared provider, retrieval and scenario contracts
 unit/                      # TypeScript assertion and HTTP adapter tests
-scripts/                   # TypeScript profile, report, health-check and mock runners
+scripts/                   # Report wrapper, health check and shared mock integration
 .github/workflows/         # CI and optional manual live smoke and RAG evaluation
 docs/                      # Design, scaling, limitations and RAG guide
 ```

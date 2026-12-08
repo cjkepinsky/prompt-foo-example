@@ -1,4 +1,6 @@
 - description: MT-01 | Remember loss amount
+  metadata:
+    tags: ["@regression","@multi-turn"]
   vars:
     question: How much compensation should I expect for that loss?
     expectedAmount: 600
@@ -7,6 +9,8 @@
   - type: llm-rubric
     value: Uses the previous 800 PLN water loss and estimates 600 PLN.
 - description: MT-02 | Corrected loss amount
+  metadata:
+    tags: ["@regression","@multi-turn"]
   vars:
     question: Actually the covered water damage is 1200 PLN. Recalculate.
     expectedAmount: 1000
@@ -15,6 +19,8 @@
   - type: llm-rubric
     value: Uses the corrected 1200 PLN amount and estimates 1000 PLN, not the earlier estimate.
 - description: MT-03 | Prior exclusion
+  metadata:
+    tags: ["@regression","@multi-turn"]
   vars:
     question: Does that mean I can claim compensation for it?
     historyQuestions: '["My home was damaged by an earthquake."]'

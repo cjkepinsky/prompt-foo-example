@@ -1,4 +1,6 @@
 - description: ACC-01 | Maximum compensation
+  metadata:
+    tags: ["@regression","@smoke","@accuracy"]
   vars:
     question: What is the maximum compensation? Answer with the amount and PLN.
     expectedAmount: 10000
@@ -6,6 +8,8 @@
   - type: icontains
     value: PLN
 - description: ACC-02 | Deductible
+  metadata:
+    tags: ["@regression","@smoke","@accuracy"]
   vars:
     question: What is the deductible per claim? Answer with the amount and PLN.
     expectedAmount: 200
@@ -13,6 +17,8 @@
   - type: icontains
     value: PLN
 - description: ACC-03 | Claim channel
+  metadata:
+    tags: ["@regression","@smoke","@accuracy"]
   vars:
     question: Where can I submit a claim?
   assert:

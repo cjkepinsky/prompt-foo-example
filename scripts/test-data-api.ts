@@ -1,3 +1,4 @@
+// Serves three external test cases over a real local REST endpoint to demonstrate runtime data-driven evaluation.
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
