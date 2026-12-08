@@ -7,6 +7,7 @@ The npm profiles declare native CLI arguments. The YAML configurations define ca
 ```sh
 npm ci
 npm run build
+# Start the configured target and judge for live evaluations.
 npm run test:smoke
 npm run test:rag
 ```
@@ -53,7 +54,7 @@ Direct CLI calls use Promptfoo's normal history and environment unless explicitl
 | mock-integration.ts | Shared lifecycle, request-count verification and cleanup for smoke, RAG and REST. |
 | test-data-api.ts | Real local REST test-data server for the dynamic dataset example. |
 
-The old report wrapper is unnecessary: `npm run report` directly invokes `promptfoo view .promptfoo`. Three former integration runners are replaced by one. The native eval flags remain available after npm's `--` separator.
+`npm run report` directly invokes `promptfoo view .promptfoo`; no compilation or environment-file loading is needed by that command. The viewer reads existing local history. The old report wrapper has been removed. Three former integration runners are replaced by one. The native eval flags remain available after npm's `--` separator.
 
 The former custom environment aliases `MAX_CONCURRENCY`, `TEST_SHARD_RANGE` and `TEST_REPETITIONS` are replaced by native Promptfoo flags:
 
@@ -65,4 +66,4 @@ npm run test:consistency -- --repeat 5
 
 This preserves the capabilities without custom argument translation. Concurrency defaults to 1 in YAML; the consistency profile defaults to 3 repeats.
 
-Run `npm run test:mock`, `npm run test:rag:mock` and `npm run test:rest:mock` to validate integration without a live model.
+After building, run `npm run test:mock`, `npm run test:rag:mock` and `npm run test:rest:mock` to validate integration without a live model. Smoke/RAG can use the fetch interceptor if local binding is denied; REST requires real loopback HTTP. Each integration expects exactly three target requests, with REST also requiring at least one test-data GET. CI checks the timestamped JSON, HTML and JUnit reports and `.promptfoo` history.

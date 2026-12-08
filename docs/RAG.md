@@ -21,7 +21,7 @@ flowchart LR
 1. `retrieval/retriever.ts` loads the Markdown documents, scores unique query terms, drops zero-match documents, and sorts ties by document ID. The current strategy returns the highest-ranked matching document by default and reports a normalized keyword-overlap score. Callers can request a larger `topK` where broader context is appropriate.
 2. `providers/rag.ts` calls that retriever for each target request. It appends only the returned fragments to the system message and sends the question through the shared HTTP helper in `providers/ollama.ts`.
 3. The provider returns the answer and metadata containing document IDs, scores, fragments, and the exact context sent to the model. Promptfoo's `contextTransform` reads `context.metadata.retrievedContext` from that provider response for the native context assertions.
-4. A deterministic TypeScript assertion checks the retrieved document, positive score, source citation, required facts, and scenario-specific safeguards. LLM-graded context assertions run through the separately configured local judge.
+4. A deterministic TypeScript assertion checks the retrieved document, positive score and scenario-specific safeguards; grounded-answer cases require citations and fact groups, while missing-information cases require explicit uncertainty. LLM-graded context assertions run through the separately configured local judge.
 
 The `.ts` files compile to ESM `.js` under `dist/`. The RAG Promptfoo config points to `dist/providers/rag.js`, `dist/providers/ollama.js`, the compiled dynamic generator and compiled assertion. The retriever resolves `knowledge/` relative to its compiled module location so the same runtime documents are read from source control.
 
@@ -43,13 +43,15 @@ RAG-03 retrieves the bicycle document because the question concerns that product
 ## Run and inspect
 
 ```sh
+npm ci
+npm run build
 npm run test:unit
 npm run test:rag:mock
 npm run healthcheck
 npm run test:rag
 ```
 
-`test:rag` runs exactly the three RAG cases and requires both the configured target and judge services. GitHub Actions keeps live model runs out of the default CI path; the existing manual `live` workflow input runs the smoke and RAG profiles against the local Ollama container. `test:rag:mock` uses a deterministic mock API shared by two transports: it starts a loopback HTTP server when the runtime permits local binding, and falls back to a preloaded `fetch` interceptor when the sandbox blocks it. Both paths validate the method, endpoint, model, request body, retrieved evidence, and cross-policy isolation, then return fixed responses without Ollama. The interceptor fallback does not exercise TCP/TLS. The profile intentionally omits semantic judge assertions; use it for retrieval-to-provider HTTP wiring, not model quality. Reports are written under `reports/rag-<timestamp>/`. Provider metadata in the Promptfoo JSON/HTML report records the selected documents, scores, and context. Assertion failures, provider errors, and infrastructure failures should be diagnosed separately.
+`test:rag` runs exactly the three RAG cases and requires both the configured target and judge services. GitHub Actions keeps live model runs out of the default CI path; the existing manual `live` workflow input runs the smoke and RAG profiles against the local Ollama container. `test:rag:mock` invokes the shared `scripts/mock-integration.ts` runner and uses a deterministic mock API shared by two transports: it starts a loopback HTTP server when the runtime permits local binding, and falls back to a preloaded `fetch` interceptor when the sandbox blocks it. Both paths validate the method, endpoint, model, request body, retrieved evidence, and cross-policy isolation, then return fixed responses without Ollama. The interceptor fallback does not exercise TCP/TLS. Generated cases carry the native `@rag` tag. The mock profile intentionally omits semantic judge assertions; use it for retrieval-to-provider HTTP wiring, not model quality. Reports are written under `reports/rag-<timestamp>/`. Provider metadata in the Promptfoo JSON/HTML report records the selected documents, scores, and context. Assertion failures, provider errors, and infrastructure failures should be diagnosed separately.
 
 ## Add documents and test cases
 

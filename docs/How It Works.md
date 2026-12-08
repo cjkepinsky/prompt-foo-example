@@ -8,7 +8,7 @@ This document explains the architecture, execution flow, configuration and pract
 
 ## 1. Purpose and architecture
 
-The framework evaluates an AI-based insurance assistant using fictional policy data. It combines deterministic checks, semantic evaluation, security testing, multi-turn conversations and Retrieval-Augmented Generation (RAG).
+The framework evaluates an AI-based insurance assistant using fictional policy data. It combines deterministic checks, semantic evaluation, security testing, multi-turn conversations, Retrieval-Augmented Generation (RAG) and dynamic test data fetched from an independent REST API.
 
 Promptfoo is the evaluation engine. The project does not implement a replacement test runner: it extends Promptfoo through configuration, custom providers, reusable assertions, test data and execution scripts.
 
@@ -58,10 +58,12 @@ Promptfoo does not require the project-specific directory layout shown below. Th
 ├── package-lock.json
 ├── tsconfig.json
 ├── .env.example
+├── .env.promptfoo
 ├── assertions/
 │   └── business-rules.ts
 ├── configs/
-│   └── rag.yaml
+│   ├── rag.yaml
+│   └── rest.yaml
 ├── datasets/
 │   ├── policy.json
 │   └── mock-responses.json
@@ -123,7 +125,7 @@ The tree shows the principal files and omits some supporting documentation and i
 | Built-in assertions | Native checks such as `icontains`, `not-icontains`, `llm-rubric` and RAG context metrics. |
 | Custom provider and assertion interfaces | Native extension points implemented by our own code. |
 | CLI and Web UI | Native evaluation and result inspection tools. |
-| `.promptfoo/` | Promptfoo's local working state, explicitly located within the project by our scripts. |
+| `.promptfoo/` | Promptfoo's local working state, explicitly located within the project by `.env.promptfoo` for npm evaluation profiles. |
 | `promptfoo.db` and logs | Promptfoo-managed evaluation history and diagnostics. |
 | JSON, HTML and JUnit XML exports | Native reporting formats; the output paths and filenames are selected by our wrapper. |
 
@@ -133,6 +135,7 @@ The tree shows the principal files and omits some supporting documentation and i
 | --- | --- |
 | `assertions/business-rules.ts` | Reusable deterministic validation of insurance-specific requirements. |
 | `configs/rag.yaml` | Independent configuration for the RAG evaluation profile. |
+| `configs/rest.yaml` | Independent configuration for the REST-sourced evaluation profile. |
 | `datasets/` | Static policy data and mock response fixtures, separated from test execution code. |
 | `knowledge/` | Fictional Markdown policy documents used by the retriever. |
 | `prompts/` | Prompt templates separated from providers and test data. |
@@ -142,7 +145,8 @@ The tree shows the principal files and omits some supporting documentation and i
 | `tests/*.yaml` | Declarative scenarios grouped by evaluation category. |
 | `tests/rag-cases.ts` | RAG scenario data, independent of assertion assembly. |
 | `tests/rag.ts` | Programmatic test factory that attaches assertions to RAG scenarios. |
-| `scripts/` | Timestamped report exports, environment setup, health checks and shared mock integration. |
+| `tests/rest-api.ts` | Dynamic test factory that retrieves and validates external test cases over HTTP(S). |
+| `scripts/` | Timestamped report exports, health checks, shared mock integration and the standalone REST data mock. |
 | `types/index.ts` | Shared TypeScript contracts for providers, messages, retrieval, assertions and scenarios. |
 | `unit/` | Tests of the framework's own implementation rather than model quality. |
 | `reports/` | Project-defined organization of exported evaluation artifacts. |
@@ -157,7 +161,8 @@ The contents of these source files were intentionally developed for this project
 | `package-lock.json` | npm-generated dependency lockfile, committed for reproducible installations. |
 | `node_modules/` | Dependencies installed by npm; not manually edited. |
 | `tsconfig.json` | Authored TypeScript compiler configuration. |
-| `.env.example` | Authored template for local settings. |
+| `.env.example` | Authored template for local endpoint settings. |
+| `.env.promptfoo` | Committed non-secret Promptfoo runtime defaults, loaded by npm evaluation profiles. |
 | `.env` | User-specific configuration; keep credentials out of version control. |
 | `dist/` | Generated JavaScript output of the TypeScript compiler. |
 | `Dockerfile`, `compose.yaml` | Container execution configuration. |
@@ -262,7 +267,7 @@ Running `npm run build` first executes `prebuild` to remove stale `dist/` files,
 
 The `javascript` assertion type in Promptfoo YAML is an engine identifier, not the language of the maintained source. Custom assertion functions are compiled from TypeScript and loaded through their default ESM export.
 
-The build does not execute evaluation scenarios, send HTTP requests, load language models or generate evaluation reports. A nonzero build exit code prevents the subsequent npm test command from running because the scripts use the shell operator `&&`.
+The build does not execute evaluation scenarios, send HTTP requests, load language models or generate evaluation reports. Build once after installation or TypeScript changes and run tests only after a successful build. Evaluation scripts no longer compile implicitly; CI explicitly type-checks and builds before testing, and the Dockerfile builds during image creation.
 
 ## 5. Running evaluations from the command line
 
@@ -282,9 +287,12 @@ The build does not execute evaluation scenarios, send HTTP requests, load langua
 | `npm run test:consistency` | Repeat baseline evaluations. | 63 (21 × 3) |
 | `npm run test:compare` | Evaluate baseline and candidate prompts against the same cases. | 42 (21 × 2) |
 | `npm run test:rag` | Evaluate the RAG pipeline. | 3 |
+| `npm run mock:test-data` | Start the standalone loopback test-data server on port 3100. | — |
+| `npm run test:rest` | Fetch cases from the test-data API and evaluate the target. | 3 with included mock |
+| `npm run test:rest:mock` | Verify REST data-to-target wiring over real loopback HTTP. | 3 |
 | `npm run report` | Open the native Promptfoo report viewer. | — |
 
-The regression and RAG configurations are independent. Running the baseline regression does not run the RAG scenarios.
+The baseline, RAG and REST configurations are independent. Baseline regression runs only the 21 baseline cases; the other two profiles each have three cases with the included datasets.
 
 The baseline scenarios are grouped into seven categories:
 
@@ -298,14 +306,21 @@ The baseline scenarios are grouped into seven categories:
 | `LEAK-` | Data leakage | 3 |
 | `MT-` | Multi-turn conversations | 3 |
 | `RAG-` | Retrieval and grounded answer evaluation (separate profile) | 3 |
+| `REST-` | External test-data evaluation (separate profile) | 3 with included mock |
+
+All baseline cases carry `@regression` and a category tag: `@accuracy`, `@business`, `@hallucination`, `@customer-experience`, `@injection`, `@data-leakage` or `@multi-turn`. Accuracy also has `@smoke`; injection and leakage also have `@security`. Dynamic cases have `@rag` or `@rest`. See [execution and tags](EXECUTION.md).
 
 ### 5.2 How npm scripts orchestrate execution
 
 For example, the RAG command is defined as:
 
 ```json
-"test:rag": "node --env-file=.env.promptfoo --env-file-if-exists=.env dist/scripts/run.js rag -c configs/rag.yaml"
+{
+  "test:rag": "node --env-file=.env.promptfoo --env-file-if-exists=.env dist/scripts/run.js rag -c configs/rag.yaml"
+}
 ```
+
+This is an excerpt of the `scripts` object in `package.json`.
 
 The wrapper `scripts/run.ts` (executed as `dist/scripts/run.js`):
 
@@ -315,7 +330,7 @@ The wrapper `scripts/run.ts` (executed as `dist/scripts/run.js`):
 
 The npm profiles own config selection, prompt selection and metadata filters. YAML owns common execution defaults.
 
-Node loads `.env.promptfoo` and optional `.env` before running the wrapper. The committed defaults set the local Promptfoo configuration directory, disable telemetry and remote generation, and set a 100% pass-rate threshold. A failed evaluation can therefore produce a nonzero exit code without representing an infrastructure error.
+For evaluation profiles, Node loads `.env.promptfoo` and optional `.env` before running the wrapper. Shell variables take precedence, and the later `.env` can override file defaults. The health check loads only optional `.env`; `npm run report` uses the native viewer directly. The committed defaults set the local Promptfoo configuration directory, disable telemetry and remote generation, and set a 100% pass-rate threshold. A failed evaluation can therefore produce a nonzero exit code without representing an infrastructure error.
 
 ### 5.3 Run one scenario or category
 
@@ -327,17 +342,11 @@ npm run test:rag -- --filter-pattern '^RAG-01'
 npm run test:regression -- --filter-metadata "tags=@multi-turn"
 ```
 
-For advanced direct CLI use, the following optional shell function is also available on macOS and Linux.
-
-On macOS or Linux, the following optional shell function preserves the important project environment settings for direct CLI calls. Define it from the repository root:
+On macOS or Linux, the following optional shell function loads the same environment files as the npm evaluation profiles. Define it from the repository root:
 
 ```bash
 pf() {
-  PROMPTFOO_CONFIG_DIR="$PWD/.promptfoo" \
-  PROMPTFOO_DISABLE_TELEMETRY=1 \
-  PROMPTFOO_DISABLE_REMOTE_GENERATION=1 \
-  PROMPTFOO_PASS_RATE_THRESHOLD=100 \
-  node --env-file-if-exists=.env ./node_modules/.bin/promptfoo "$@"
+  node --env-file=.env.promptfoo --env-file-if-exists=.env ./node_modules/.bin/promptfoo "$@"
 }
 ```
 
@@ -371,6 +380,8 @@ pf eval -c promptfooconfig.yaml \
 ```
 
 `--filter-pattern` matches scenario descriptions using a regular expression. `^` anchors the match to the beginning of the description. Explicitly selecting the baseline prompt prevents the normal configuration from evaluating both prompt variants.
+
+For REST cases, first start `npm run mock:test-data` in a separate terminal (or configure a reachable `TEST_DATA_API_URL`), then run `npm run test:rest -- --filter-pattern '^REST-02$'`. The data service must be available even when filtering cases.
 
 ### 5.4 Advanced execution examples
 
@@ -633,7 +644,7 @@ The actual file contains all three RAG cases. In `requiredFactGroups`, semicolon
 
 `tests/rag.ts` imports `ragCases` and exports the async factory `generateRagTests()`. It maps each data object to a complete Promptfoo test by attaching assertions:
 
-- Always: the custom TypeScript RAG assertion (compiled JavaScript, registered as `type: javascript`).
+- Always: metadata tag `@rag` and the custom TypeScript RAG assertion (compiled JavaScript, registered as `type: javascript`).
 - Live mode: `context-faithfulness` and `context-relevance`.
 - Live mode with a reference answer: `context-recall`.
 
@@ -732,6 +743,12 @@ The current RAG implementation is intentionally lightweight:
 
 Changing a metric threshold changes the acceptance criterion, not the underlying retrieval or generation quality. Thresholds should be calibrated using representative cases, rather than lowered merely to achieve a passing report.
 
+### 8.7 Independent REST-sourced test cases
+
+The REST example is data-driven evaluation, not RAG. `configs/rest.yaml` selects the baseline prompt and target provider, and loads `dist/tests/rest-api.js`. The async generator performs `GET` against `TEST_DATA_API_URL` (default `http://127.0.0.1:3100/test-cases`) with a five-second timeout and no redirects. It checks HTTP(S), response status, a non-empty array, valid case fields and unique IDs. Each case becomes a test with its ID as description, `@rest` metadata, a question and deterministic `icontains` / `not-icontains` assertions. Expected and forbidden phrases are not included in the target prompt. No judge or baseline shared business assertion is configured for this profile.
+
+Run `npm run mock:test-data` and `npm run test:rest` in separate terminals after building. `npm run test:rest:mock` starts both mock endpoints on ephemeral loopback ports and verifies at least one dataset GET and exactly three successful target requests. Unlike smoke/RAG, REST integration requires real loopback HTTP. See [REST data-driven testing](REST-TEST-DATA.md).
+
 ## 9. Reporting and diagnosis
 
 The execution wrapper creates a timestamped directory for each run:
@@ -783,7 +800,7 @@ For a failed RAG case, inspect the retrieved document IDs and scores, the actual
 | Principle | Implementation |
 | --- | --- |
 | Separation of concerns | Prompts, test data, providers, retrieval and assertions are separate modules. |
-| Data-driven testing | Declarative YAML cases and a RAG test factory. |
+| Data-driven testing | Declarative YAML cases and independent RAG and REST test factories. |
 | Adapter pattern | Custom providers expose the interface required by Promptfoo while handling HTTP communication. |
 | Strategy-ready retrieval | A stable retrieval result contract permits an alternative search algorithm to be introduced later. |
 | Reusability | Shared business assertions and shared HTTP adapter. |
@@ -804,7 +821,9 @@ For a failed RAG case, inspect the retrieved document IDs and scores, the actual
 | Change RAG knowledge | Relevant Markdown file in `knowledge/` |
 | Change retrieval strategy | `retrieval/retriever.ts` |
 | Change API integration or judge formatting | `providers/ollama.ts` and/or `providers/rag.ts` |
-| Change execution profiles or exports | `scripts/run.ts` and `package.json` |
+| Change execution profiles | `package.json` and the relevant YAML configuration |
+| Change report export layout | `scripts/run.ts` |
+| Change external test-data contract | `tests/rest-api.ts` and `scripts/test-data-api.ts` (mock) |
 | Select target and judge models | `.env` |
 
 When requirements change, update the corresponding expected results and mock fixtures where appropriate. Keep the source of knowledge and the test oracle logically independent: do not automatically derive every expected result from the same implementation being tested.
@@ -815,7 +834,7 @@ For engineers familiar with Cypress, the comparison is useful but approximate:
 
 | Cypress concept | Promptfoo-based equivalent |
 | --- | --- |
-| Configuration | `promptfooconfig.yaml`, `configs/rag.yaml` |
+| Configuration | `promptfooconfig.yaml`, `configs/rag.yaml`, `configs/rest.yaml` |
 | Test specification | Declarative test cases or programmatically generated cases |
 | Fixtures | `datasets/`, scenario variables and RAG test data |
 | API client / custom command | Custom provider and HTTP adapter |
@@ -833,6 +852,7 @@ npm run build
 npm run test:unit
 npm run test:mock
 npm run test:rag:mock
+npm run test:rest:mock
 
 # With the configured models and HTTP service running:
 npm run healthcheck
@@ -847,6 +867,11 @@ Use the security, consistency and comparison profiles when investigating the cor
 ## 12. Further reading
 
 - [Project design](DESIGN.md)
+- [Native execution and script responsibilities](EXECUTION.md)
+- [Docker execution](DOCKER.md)
+- [AI evaluation metrics](METRICS.md)
+- [REST data-driven testing](REST-TEST-DATA.md)
+- [HTTPS/TLS and VPN](HTTPS-and-VPN.md)
 - [RAG implementation](RAG.md)
 - [Scaling considerations](SCALING.md)
 - [Promptfoo CLI documentation](https://www.promptfoo.dev/docs/usage/command-line/)

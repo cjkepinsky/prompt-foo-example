@@ -28,7 +28,7 @@ Both endpoints must implement the Ollama `/api/chat` request and response contra
 
 ## 2. Corporate VPN
 
-Connect to the authorized corporate VPN before running the framework. Node.js uses the operating system's network connectivity and routing, so no VPN-specific framework configuration is normally necessary.
+Install dependencies (`npm ci`) and compile once (`npm run build`) before running the health check or evaluations. Rebuild after TypeScript changes. Connect to the authorized corporate VPN before running the framework. Node.js uses the operating system's network connectivity and routing, so no VPN-specific framework configuration is normally necessary.
 
 ```text
 Framework -> Node.js fetch() -> OS networking / VPN -> Internal API

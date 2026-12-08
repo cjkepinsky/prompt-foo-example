@@ -18,7 +18,7 @@ Docker does not guarantee identical LLM answers, identical hardware, or exact lo
 | --- | --- |
 | [Dockerfile](../Dockerfile) | Defines the image of the evaluation framework, not the Ollama image. |
 | [compose.yaml](../compose.yaml) | Defines the evaluation and Ollama services, networking, environment variables and persistent volumes. |
-| [.dockerignore](../.dockerignore) | Excludes local dependencies, generated code, Git metadata, environment files, reports and Promptfoo state from the image build context. |
+| [.dockerignore](../.dockerignore) | Excludes local dependencies, generated code, Git metadata, private environment files (but retains `.env.promptfoo`), reports and Promptfoo state from the image build context. |
 | [.env.example](../.env.example) | Documents native endpoint settings and optional Compose-specific overrides. |
 | [evaluation.yml](../.github/workflows/evaluation.yml) | Defines the current GitHub Actions jobs. It is not the local Compose configuration. |
 | [package.json](../package.json) and [scripts/run.ts](../scripts/run.ts) | Define native Promptfoo CLI profiles and the shared timestamped report wrapper used in both native and container execution. |
@@ -37,7 +37,7 @@ Docker does not guarantee identical LLM answers, identical hardware, or exact lo
 | `USER node` | Runs the container without root privileges by default. |
 | `CMD ["npm", "run", "test:smoke"]` | Defines the default command; it can be overridden at container startup. |
 
-The image contains the framework, not the LLM weights or an Ollama installation. The npm evaluation scripts also build the TypeScript code before executing a profile.
+The image contains the framework, not the LLM weights or an Ollama installation. The Dockerfile compiles TypeScript during image creation; runtime npm evaluation scripts reuse that build and do not compile implicitly.
 
 ## 3. Where each component runs
 
@@ -107,7 +107,7 @@ environment:
 | Compose framework, remote server | https://your-server.example/api/chat |
 | Current GitHub Actions live job | http://127.0.0.1:11434/api/chat |
 
-Compose reads the host .env for variable substitution; it does not copy that file into the evaluation image. .dockerignore excludes .env*. A message such as ".env not found. Continuing without it." inside the container is therefore expected: the required settings are injected as environment variables.
+Compose reads the host `.env` for variable substitution; it does not copy that file into the evaluation image. `.dockerignore` excludes `.env*` except the committed `.env.promptfoo`, which supplies non-secret Promptfoo defaults. The private `.env` is optional inside the container because Compose injects the configured runtime variables.
 
 The current Compose file passes both API URLs, model names, optional bearer tokens, target temperature and request timeout. It does **not** automatically forward every variable in .env (for example NODE_EXTRA_CA_CERTS). Use an explicit `docker compose run -e NAME=value ...` override where appropriate, or extend the Compose configuration deliberately. The npm consistency profile defaults to three repetitions and YAML defaults to one concurrent evaluation; explicit CLI arguments can override these settings.
 
@@ -196,6 +196,8 @@ Use the following commands after verifying endpoint readiness.
 | Unit | `docker compose run --rm evaluation npm run test:unit` | No LLM required |
 | Mock | `docker compose run --rm evaluation npm run test:mock` | 3 deterministic smoke cases |
 | RAG mock | `docker compose run --rm evaluation npm run test:rag:mock` | 3 deterministic RAG cases |
+| REST mock | `docker compose run --rm evaluation npm run test:rest:mock` | 3 cases using real loopback data and target mocks |
+| REST live | `docker compose run --rm -e TEST_DATA_API_URL=https://your-data-service.example/test-cases evaluation npm run test:rest` | Cases from the reachable configured data API; model endpoint must also be available |
 | Type check | `docker compose run --rm evaluation npm run typecheck` | No LLM required |
 
 ### One specific regression case
@@ -214,7 +216,7 @@ For a category, use `'^ACC-'` instead. For a RAG case, use the RAG profile, not 
 docker compose run --rm evaluation npm run test:regression -- --filter-pattern '^ACC-01' --repeat 20
 ```
 
-The runner disables the Promptfoo cache, so each repeated evaluation makes fresh model requests. Multi-turn and judge-based evaluations can make multiple HTTP calls per evaluation. Keep concurrency, target temperature, prompts, model digest, judge and input data constant when comparing results. Distinguish transport errors from assertion failures and record the pass rate and response variation.
+The YAML configuration disables the Promptfoo cache, so each repeated evaluation makes fresh model requests. Multi-turn and judge-based evaluations can make multiple HTTP calls per evaluation. Keep concurrency, target temperature, prompts, model digest, judge and input data constant when comparing results. Distinguish transport errors from assertion failures and record the pass rate and response variation.
 
 ### Rebuild after changing source code
 
@@ -237,9 +239,12 @@ On ubuntu-latest, the workflow installs Node.js 24, then runs:
 ```sh
 npm ci --no-audit --no-fund
 npm run typecheck
+npm run build
 npm run test:unit
 npm run test:mock
 npm run test:rag:mock
+npm run test:rest:mock
+# CI also checks the three report formats and the .promptfoo directory.
 docker compose config --quiet
 docker build --tag insurance-ai-quality-framework:test .
 ```
@@ -253,6 +258,7 @@ The runner installs Node.js and npm dependencies, starts only an Ollama containe
 ```sh
 docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:latest
 docker exec ollama ollama pull qwen3.5:4b-q4_K_M
+npm run build
 npm run healthcheck
 npm run test:smoke
 npm run test:rag
@@ -304,7 +310,7 @@ The last command removes project containers and networks but preserves named vol
 | --- | --- |
 | Only 3 tests execute | The default Dockerfile command selects smoke. Override it with npm run test:regression for 21 baseline cases. |
 | All tests report fetch failed | Check service startup, effective endpoint, network/DNS, port, VPN/TLS and model health. This is a provider/transport error, not evidence that the LLM failed business assertions. |
-| .env not found inside the container | Expected: .dockerignore excludes environment files and Compose injects the configured runtime variables. |
+| .env not found inside the container | Expected for the private .env: Compose injects runtime variables; committed .env.promptfoo must still be present. |
 | Host port 11434 is already allocated | A native Ollama or another process may be using it. Stop the conflicting service or deliberately use a different host port or external endpoint. |
 | Model not found / HTTP error | Verify the model name and pull it into the actual server being tested; native and Compose models are separate. Check authentication and server response. |
 | Recent code changes are not visible | Rebuild evaluation with --build or docker compose build evaluation. |

@@ -202,7 +202,7 @@ See [RAG architecture and implementation](RAG.md) and [scenario definitions](../
 
 ## 9. Interpreting reports and diagnosing failures
 
-Scores from the three native context assertions use a 0–1 scale; higher is generally better for the dimension measured. A configured threshold is the minimum required assertion score, not a probability that the answer is correct. The framework uses a 100% overall pass-rate threshold in its npm evaluation runner. This is separate from individual semantic thresholds.
+Scores from the three native context assertions use a 0–1 scale; higher is generally better for the dimension measured. A configured threshold is the minimum required assertion score, not a probability that the answer is correct. The committed `.env.promptfoo` sets a 100% overall pass-rate threshold for npm evaluation profiles (unless overridden). This is separate from individual semantic thresholds.
 
 | Observation | Likely investigation |
 | --- | --- |
@@ -219,6 +219,8 @@ In missing-information tests, retrieval may return the right policy without the 
 Inspect the individual assertion result, score, reason, retrieved document IDs, actual context and generated answer in the JSON/HTML reports. Do not equate aggregate scores with individual metric scores.
 
 ```sh
+# First run npm ci if dependencies are not installed.
+npm run build
 npm run healthcheck
 npm run test:rag
 npm run test:rag -- --filter-pattern '^RAG-01' --repeat 10
@@ -230,7 +232,7 @@ Docker equivalent after configuring the model endpoints:
 docker compose run --build --rm evaluation npm run test:rag -- --filter-pattern '^RAG-01'
 ```
 
-The framework disables evaluation caching and writes timestamped reports under reports/rag-*/. For Docker report export, see [Docker guide](DOCKER.md).
+The YAML evaluation configurations disable caching by default and writes timestamped reports under reports/rag-*/. For Docker report export, see [Docker guide](DOCKER.md).
 
 ## 10. Deterministic assertions versus LLM-as-a-judge
 
